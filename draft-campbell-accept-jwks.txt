@@ -3,12 +3,17 @@
 
 
 Network Working Group                                        B. Campbell
-Internet-Draft                                    Your Organization Here
-Intended status: Informational                          18 December 2026
-Expires: 21 June 2027
+Internet-Draft                                             Ping Identity
+Intended status: Standards Track                               F. Skokan
+Expires: 21 June 2027                                          A. Barlow
+                                                                   Auth0
+                                                              A. Parecki
+                                                                    Okta
+                                                        18 December 2026
 
 
-                           TODO - Your title
+ Content Negotiation as a Transition Signal for JSON Web Key Set (JWKS)
+                               Endpoints
                    draft-campbell-accept-jwks-latest
 
 Abstract
@@ -66,7 +71,7 @@ Table of Contents
    4.  IANA Considerations
    5.  Normative References
    Acknowledgments
-   Author's Address
+   Authors' Addresses
 
 1.  Introduction
 
@@ -103,8 +108,23 @@ Acknowledgments
 
    TODO acknowledge.
 
-Author's Address
+Authors' Addresses
 
    Brian Campbell
-   Your Organization Here
+   Ping Identity
    Email: bcampbell@pingidentity.com
+
+
+   Filip Skokan
+   Auth0
+   Email: panva.ip@gmail.com
+
+
+   Andy Barlow
+   Auth0
+   Email: andy.barlow@auth0.com
+
+
+   Aaron Parecki
+   Okta
+   Email: aaron@parecki.com
