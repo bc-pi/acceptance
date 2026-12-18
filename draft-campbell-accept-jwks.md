@@ -52,21 +52,137 @@ author:
     email: aaron@parecki.com
 
 normative:
+  RFC7515:
+  RFC7516:
+  RFC7517:
+  RFC7518:
+  RFC8414:
+  RFC9110:
+  RFC9111:
 
 informative:
+  RFC8725:
+  RFC9964:
+  I-D.ietf-jose-pq-composite-sigs:
+  I-D.laxsharma-jose-jwk-set-processing:
+  I-D.demedeiros-oidc-crypto-agility:
+  OpenID.Core:
+    title: "OpenID Connect Core 1.0 incorporating errata set 2"
+    target: https://openid.net/specs/openid-connect-core-1_0.html
+    author:
+      - ins: N. Sakimura
+      - ins: J. Bradley
+      - ins: M. Jones
+      - ins: B. de Medeiros
+      - ins: C. Mortimore
+    date: 2023-12-15
+  OpenID.Discovery:
+    title: "OpenID Connect Discovery 1.0 incorporating errata set 2"
+    target: https://openid.net/specs/openid-connect-discovery-1_0.html
+    author:
+      - ins: N. Sakimura
+      - ins: J. Bradley
+      - ins: M. Jones
+      - ins: E. Jay
+    date: 2023-12-15
+  FAPI.2.0:
+    title: "FAPI 2.0 Security Profile"
+    target: https://openid.net/specs/fapi-security-profile-2_0-final.html
+    author:
+      - ins: D. Fett
+      - ins: D. Tonge
+      - ins: J. Heenan
+    date: 2025-02-22
 
 ...
 
 --- abstract
 
-TODO Abstract
+The transition toward Post-Quantum Cryptography (PQC) in JSON Object
+Signing and Encryption (JOSE), such as the introduction of the
+Algorithm Key Pair (`AKP`) key type for ML-DSA, has exposed widespread
+brittleness in deployed JSON Web Key Set (JWKS) consumers. Rather than
+ignoring unfamiliar keys, a significant number of deployed libraries
+and applications fail to parse or accept an entire JWK Set when any
+single key within it uses an unrecognized key type, curve, or
+algorithm. Consequently, Authorization Servers and OpenID Providers
+cannot simply publish new PQC keys on their `jwks_uri` endpoints
+alongside existing classical keys without the risk of breaking existing clients
+that lack robust JWK Set processing.
+
+This document describes a pragmatic, minimally invasive interim
+mechanism using the HTTP `Accept` request header field (with the
+`application/jwk-set+json` media type, or potentially a newly defined
+media type) as a temporal capability signal when retrieving a JWK Set.
+This signal allows servers to selectively include newer key types in
+`jwks_uri` responses only for clients that indicate modern, fault-tolerant
+JWK Set processing, enabling incremental PQC key rollout in parallel with
+broader ecosystem repairs. This document also updates RFC7517 with stricter rules
+for ignoring unusable keys within a JWK Set. Operational
+guidance for multi-key publication, key rotation, and key selection are also provided.
+
+--- note_Note_to_Readers
+
+This draft is intended to stimulate discussion in the OAuth and JOSE
+communities around practical, low-friction deployment paths for PQC
+keys on `jwks_uri` endpoints without introducing permanent protocol
+bloat. Feedback on empirical `Accept` header behavior observed at large
+Authorization Servers and OpenID Providers is particularly welcome.
 
 
 --- middle
 
 # Introduction {#intro}
 
-TODO Introduction
+In OAuth 2.0 Authorization Server Metadata {{RFC8414}}
+and OpenID Connect Discovery {{OpenID.Discovery}}, an
+Authorization Server (AS) or OpenID Provider (OP) publishes its public
+keys as a JSON Web Key (JWK) Set {{RFC7517}} at a URL advertised via
+the `jwks_uri` metadata parameter. By design, a JWK Set is a collection
+of keys: it routinely holds multiple keys simultaneously to support
+graceful key rollover, multiple cryptographic uses (signing and
+encryption), and multiple algorithms concurrently.
+
+Implicit in that design is the expectation that a consumer retrieving a
+JWK Set will examine the keys in the set to find one suitable for the
+specific cryptographic operation at hand, such as verifying a JSON Web
+Signature (JWS) {{RFC7515}}, and ignore keys in the set that are not
+understood or unneeded. {{Section 5 of RFC7517}} explicitly recommends
+that JWKS consumers ignore JWKs within a JWK Set that use "kty"
+(key type) values that are not understood, that are missing
+required members, or for which values are out of the supported
+ranges.
+
+Unfortunately, real-world implementation practice has frequently fallen
+short of that expectation. Early testing and evaluation of
+ML-DSA for JOSE {{RFC9964}}, which introduces the new `AKP` (Algorithm
+Key Pair) `"kty"` value, revealed that some widely deployed JOSE and
+OpenID Connect client libraries will reject an entire JWK Set, if *any* key in the
+`"keys"` array contains an unknown `"kty"`, `"crv"`, or `"alg"` value.
+When an AS or OP adds a single `AKP` key to its `jwks_uri` document,
+such clients immediately fail completely, even when every token issued
+to those clients continues to be signed with more widely used classical
+algorithm like `RS256` or `ES256`.
+
+Fixing those libraries and getting updated versions deployed across the
+ecosystem is necessary work, and efforts to do so are underway. However,
+software upgrade cycles across can be long and unpredictable.
+Without an interim mitigation, an AS/OP is
+effectively stymied by its most brittle client: it cannot publish
+PQC verification keys on its standard `jwks_uri` for *capable* clients
+until virtually *all* brittle legacy clients have been patched.
+
+## Avoiding Invasive "Crypto Agility" Extensions
+
+In response to this deployment obstacle, several proposals have emerged
+that introduce new protocol parameters or endpoints.
+While well-intentioned, these approaches carry the
+substantial drawback of introducing permanent new protocol surface area
+to work around what is
+fundamentally a transient issue in JWK Set processing.
+
+## The HTTP Accept Header as a Temporal Signal
+
 
 
 # Conventions and Definitions
