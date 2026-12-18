@@ -1,10 +1,10 @@
 ---
-title: "TODO - Your title"
-abbrev: "TODO - Abbreviation"
-category: info
+title: Content Negotiation as a Transition Signal for JSON Web Key Set (JWKS) Endpoints
+abbrev: JWKS Accept Signal
+category: std
 
 docname: draft-campbell-accept-jwks-latest
-submissiontype: IETF  # also: "independent", "editorial", "IAB", or "IRTF"
+submissiontype: IETF
 number:
 date:
 consensus: true
@@ -12,9 +12,19 @@ v: 3
 # area: AREA
 # workgroup: WG Working Group
 keyword:
- - next generation
- - unicorn
- - AI-native
+  - JWK
+  - JWKS
+  - OAuth
+  - OpenID Connect
+  - OIDC
+  - PQC
+  - ML-DSA
+  - AKP
+  - Content Negotiation
+  - Accept Header
+  - PQ
+  - PQT
+
 venue:
 #  group: WG
 #  type: Working Group
@@ -24,10 +34,22 @@ venue:
   latest: "https://bc-pi.github.io/acceptance/draft-campbell-accept-jwks.html"
 
 author:
- -
-    fullname: "Brian Campbell"
-    organization: Your Organization Here
-    email: "bcampbell@pingidentity.com"
+  - ins: B. Campbell
+    name: Brian Campbell
+    org: Ping Identity
+    email: bcampbell@pingidentity.com
+  - ins: F. Skokan
+    name: Filip Skokan
+    org: Auth0
+    email: panva.ip@gmail.com
+  - ins: A. Barlow
+    name: Andy Barlow
+    org: Auth0
+    email: andy.barlow@auth0.com
+  - ins: A. Parecki
+    name: Aaron Parecki
+    org: Okta
+    email: aaron@parecki.com
 
 normative:
 
