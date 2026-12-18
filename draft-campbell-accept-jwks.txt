@@ -2,7 +2,7 @@
 
 
 
-WG Working Group                                              Y. N. Here
+Network Working Group                                        B. Campbell
 Internet-Draft                                    Your Organization Here
 Intended status: Informational                          18 December 2026
 Expires: 21 June 2027
@@ -19,17 +19,13 @@ About This Document
 
    This note is to be removed before publishing as an RFC.
 
-   The latest revision of this draft can be found at
-   https://example.com/LATEST.  Status information for this document may
-   be found at https://datatracker.ietf.org/doc/draft-campbell-accept-
-   jwks/.
-
-   Discussion of this document takes place on the WG Working Group
-   mailing list (mailto:WG@example.com), which is archived at
-   https://example.com/WG.
+   The latest revision of this draft can be found at https://bc-
+   pi.github.io/acceptance/draft-campbell-accept-jwks.html.  Status
+   information for this document may be found at
+   https://datatracker.ietf.org/doc/draft-campbell-accept-jwks/.
 
    Source for this draft and an issue tracker can be found at
-   https://github.com/USER/REPO.
+   https://github.com/bc-pi/acceptance.
 
 Status of This Memo
 
@@ -109,6 +105,6 @@ Acknowledgments
 
 Author's Address
 
-   Your Name Here
+   Brian Campbell
    Your Organization Here
-   Email: your.email@example.com
+   Email: bcampbell@pingidentity.com
