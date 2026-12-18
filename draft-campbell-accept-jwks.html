@@ -10,7 +10,27 @@
 <meta content="Andy Barlow" name="author">
 <meta content="Aaron Parecki" name="author">
 <meta content="
-       TODO Abstract 
+       The transition toward Post-Quantum Cryptography (PQC) in JSON Object
+Signing and Encryption (JOSE), such as the introduction of the
+Algorithm Key Pair ( AKP ) key type for ML-DSA, has exposed widespread
+brittleness in deployed JSON Web Key Set (JWKS) consumers. Rather than
+ignoring unfamiliar keys, a significant number of deployed libraries
+and applications fail to parse or accept an entire JWK Set when any
+single key within it uses an unrecognized key type, curve, or
+algorithm. Consequently, Authorization Servers and OpenID Providers
+cannot simply publish new PQC keys on their  jwks_uri  endpoints
+alongside existing classical keys without the risk of breaking existing clients
+that lack robust JWK Set processing. 
+       This document describes a pragmatic, minimally invasive interim
+mechanism using the HTTP  Accept  request header field (with the
+ application/jwk-set+json  media type, or potentially a newly defined
+media type) as a temporal capability signal when retrieving a JWK Set.
+This signal allows servers to selectively include newer key types in
+ jwks_uri  responses only for clients that indicate modern, fault-tolerant
+JWK Set processing, enabling incremental PQC key rollout in parallel with
+broader ecosystem repairs. This document also updates RFC7517 with stricter rules
+for ignoring unusable keys within a JWK Set. Operational
+guidance for multi-key publication, key rotation, and key selection are also provided. 
     " name="description">
 <meta content="xml2rfc 3.35.0" name="generator">
 <meta content="JWK" name="keyword">
@@ -1102,7 +1122,27 @@ svg {
 <h1 id="title">Content Negotiation as a Transition Signal for JSON Web Key Set (JWKS) Endpoints</h1>
 <section id="section-abstract">
       <h2 id="abstract"><a href="#abstract" class="selfRef">Abstract</a></h2>
-<p id="section-abstract-1">TODO Abstract<a href="#section-abstract-1" class="pilcrow">¶</a></p>
+<p id="section-abstract-1">The transition toward Post-Quantum Cryptography (PQC) in JSON Object
+Signing and Encryption (JOSE), such as the introduction of the
+Algorithm Key Pair (<code>AKP</code>) key type for ML-DSA, has exposed widespread
+brittleness in deployed JSON Web Key Set (JWKS) consumers. Rather than
+ignoring unfamiliar keys, a significant number of deployed libraries
+and applications fail to parse or accept an entire JWK Set when any
+single key within it uses an unrecognized key type, curve, or
+algorithm. Consequently, Authorization Servers and OpenID Providers
+cannot simply publish new PQC keys on their <code>jwks_uri</code> endpoints
+alongside existing classical keys without the risk of breaking existing clients
+that lack robust JWK Set processing.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
+<p id="section-abstract-2">This document describes a pragmatic, minimally invasive interim
+mechanism using the HTTP <code>Accept</code> request header field (with the
+<code>application/jwk-set+json</code> media type, or potentially a newly defined
+media type) as a temporal capability signal when retrieving a JWK Set.
+This signal allows servers to selectively include newer key types in
+<code>jwks_uri</code> responses only for clients that indicate modern, fault-tolerant
+JWK Set processing, enabling incremental PQC key rollout in parallel with
+broader ecosystem repairs. This document also updates RFC7517 with stricter rules
+for ignoring unusable keys within a JWK Set. Operational
+guidance for multi-key publication, key rotation, and key selection are also provided.<a href="#section-abstract-2" class="pilcrow">¶</a></p>
 </section>
 <section class="note rfcEditorRemove" id="section-note.1">
       <h2 id="name-about-this-document">
@@ -1114,6 +1154,16 @@ svg {
         Status information for this document may be found at <span><a href="https://datatracker.ietf.org/doc/draft-campbell-accept-jwks/">https://datatracker.ietf.org/doc/draft-campbell-accept-jwks/</a></span>.<a href="#section-note.1-2" class="pilcrow">¶</a></p>
 <p id="section-note.1-3">Source for this draft and an issue tracker can be found at
         <span><a href="https://github.com/bc-pi/acceptance">https://github.com/bc-pi/acceptance</a></span>.<a href="#section-note.1-3" class="pilcrow">¶</a></p>
+</section>
+<section class="note" id="section-note.2">
+      <h2 id="name-note-to-readers">
+<a href="#name-note-to-readers" class="section-name selfRef">Note to Readers</a>
+      </h2>
+<p id="section-note.2-1">This draft is intended to stimulate discussion in the OAuth and JOSE
+communities around practical, low-friction deployment paths for PQC
+keys on <code>jwks_uri</code> endpoints without introducing permanent protocol
+bloat. Feedback on empirical <code>Accept</code> header behavior observed at large
+Authorization Servers and OpenID Providers is particularly welcome.<a href="#section-note.2-1" class="pilcrow">¶</a></p>
 </section>
 <div id="status-of-memo">
 <section id="section-boilerplate.1">
@@ -1165,18 +1215,34 @@ svg {
 <nav class="toc"><ul class="compact toc ulBare ulEmpty">
 <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1">
             <p id="section-toc.1-1.1.1" class="keepWithNext"><a href="#section-1" class="auto internal xref">1</a>.  <a href="#name-introduction" class="internal xref">Introduction</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1.2.1">
+                <p id="section-toc.1-1.1.2.1.1" class="keepWithNext"><a href="#section-1.1" class="auto internal xref">1.1</a>.  <a href="#name-avoiding-invasive-crypto-ag" class="internal xref">Avoiding Invasive "Crypto Agility" Extensions</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1.2.2">
+                <p id="section-toc.1-1.1.2.2.1" class="keepWithNext"><a href="#section-1.2" class="auto internal xref">1.2</a>.  <a href="#name-the-http-accept-header-as-a" class="internal xref">The HTTP Accept Header as a Temporal Signal</a></p>
+</li>
+            </ul>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2">
-            <p id="section-toc.1-1.2.1" class="keepWithNext"><a href="#section-2" class="auto internal xref">2</a>.  <a href="#name-conventions-and-definitions" class="internal xref">Conventions and Definitions</a></p>
+            <p id="section-toc.1-1.2.1"><a href="#section-2" class="auto internal xref">2</a>.  <a href="#name-conventions-and-definitions" class="internal xref">Conventions and Definitions</a></p>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3">
-            <p id="section-toc.1-1.3.1" class="keepWithNext"><a href="#section-3" class="auto internal xref">3</a>.  <a href="#name-security-considerations" class="internal xref">Security Considerations</a></p>
+            <p id="section-toc.1-1.3.1"><a href="#section-3" class="auto internal xref">3</a>.  <a href="#name-security-considerations" class="internal xref">Security Considerations</a></p>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4">
             <p id="section-toc.1-1.4.1"><a href="#section-4" class="auto internal xref">4</a>.  <a href="#name-iana-considerations" class="internal xref">IANA Considerations</a></p>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5">
-            <p id="section-toc.1-1.5.1"><a href="#section-5" class="auto internal xref">5</a>.  <a href="#name-normative-references" class="internal xref">Normative References</a></p>
+            <p id="section-toc.1-1.5.1"><a href="#section-5" class="auto internal xref">5</a>.  <a href="#name-references" class="internal xref">References</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.1">
+                <p id="section-toc.1-1.5.2.1.1"><a href="#section-5.1" class="auto internal xref">5.1</a>.  <a href="#name-normative-references" class="internal xref">Normative References</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.2">
+                <p id="section-toc.1-1.5.2.2.1"><a href="#section-5.2" class="auto internal xref">5.2</a>.  <a href="#name-informative-references" class="internal xref">Informative References</a></p>
+</li>
+            </ul>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6">
             <p id="section-toc.1-1.6.1"><a href="#appendix-A" class="auto internal xref"></a><a href="#name-acknowledgments" class="internal xref">Acknowledgments</a></p>
@@ -1193,7 +1259,60 @@ svg {
       <h2 id="name-introduction">
 <a href="#section-1" class="section-number selfRef">1. </a><a href="#name-introduction" class="section-name selfRef">Introduction</a>
       </h2>
-<p id="section-1-1">TODO Introduction<a href="#section-1-1" class="pilcrow">¶</a></p>
+<p id="section-1-1">In OAuth 2.0 Authorization Server Metadata <span>[<a href="#RFC8414" class="cite xref">RFC8414</a>]</span>
+and OpenID Connect Discovery <span>[<a href="#OpenID.Discovery" class="cite xref">OpenID.Discovery</a>]</span>, an
+Authorization Server (AS) or OpenID Provider (OP) publishes its public
+keys as a JSON Web Key (JWK) Set <span>[<a href="#RFC7517" class="cite xref">RFC7517</a>]</span> at a URL advertised via
+the <code>jwks_uri</code> metadata parameter. By design, a JWK Set is a collection
+of keys: it routinely holds multiple keys simultaneously to support
+graceful key rollover, multiple cryptographic uses (signing and
+encryption), and multiple algorithms concurrently.<a href="#section-1-1" class="pilcrow">¶</a></p>
+<p id="section-1-2">Implicit in that design is the expectation that a consumer retrieving a
+JWK Set will examine the keys in the set to find one suitable for the
+specific cryptographic operation at hand, such as verifying a JSON Web
+Signature (JWS) <span>[<a href="#RFC7515" class="cite xref">RFC7515</a>]</span>, and ignore keys in the set that are not
+understood or unneeded. <span><a href="https://rfc-editor.org/rfc/rfc7517#section-5" class="relref">Section 5</a> of [<a href="#RFC7517" class="cite xref">RFC7517</a>]</span> explicitly recommends
+that JWKS consumers ignore JWKs within a JWK Set that use "kty"
+(key type) values that are not understood, that are missing
+required members, or for which values are out of the supported
+ranges.<a href="#section-1-2" class="pilcrow">¶</a></p>
+<p id="section-1-3">Unfortunately, real-world implementation practice has frequently fallen
+short of that expectation. Early testing and evaluation of
+ML-DSA for JOSE <span>[<a href="#RFC9964" class="cite xref">RFC9964</a>]</span>, which introduces the new <code>AKP</code> (Algorithm
+Key Pair) <code>"kty"</code> value, revealed that some widely deployed JOSE and
+OpenID Connect client libraries will reject an entire JWK Set, if <em>any</em> key in the
+<code>"keys"</code> array contains an unknown <code>"kty"</code>, <code>"crv"</code>, or <code>"alg"</code> value.
+When an AS or OP adds a single <code>AKP</code> key to its <code>jwks_uri</code> document,
+such clients immediately fail completely, even when every token issued
+to those clients continues to be signed with more widely used classical
+algorithm like <code>RS256</code> or <code>ES256</code>.<a href="#section-1-3" class="pilcrow">¶</a></p>
+<p id="section-1-4">Fixing those libraries and getting updated versions deployed across the
+ecosystem is necessary work, and efforts to do so are underway. However,
+software upgrade cycles across can be long and unpredictable.
+Without an interim mitigation, an AS/OP is
+effectively stymied by its most brittle client: it cannot publish
+PQC verification keys on its standard <code>jwks_uri</code> for <em>capable</em> clients
+until virtually <em>all</em> brittle legacy clients have been patched.<a href="#section-1-4" class="pilcrow">¶</a></p>
+<div id="avoiding-invasive-crypto-agility-extensions">
+<section id="section-1.1">
+        <h3 id="name-avoiding-invasive-crypto-ag">
+<a href="#section-1.1" class="section-number selfRef">1.1. </a><a href="#name-avoiding-invasive-crypto-ag" class="section-name selfRef">Avoiding Invasive "Crypto Agility" Extensions</a>
+        </h3>
+<p id="section-1.1-1">In response to this deployment obstacle, several proposals have emerged
+that introduce new protocol parameters or endpoints.
+While well-intentioned, these approaches carry the
+substantial drawback of introducing permanent new protocol surface area
+to work around what is
+fundamentally a transient issue in JWK Set processing.<a href="#section-1.1-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="the-http-accept-header-as-a-temporal-signal">
+<section id="section-1.2">
+        <h3 id="name-the-http-accept-header-as-a">
+<a href="#section-1.2" class="section-number selfRef">1.2. </a><a href="#name-the-http-accept-header-as-a" class="section-name selfRef">The HTTP Accept Header as a Temporal Signal</a>
+      </h3>
+</section>
+</div>
 </section>
 </div>
 <div id="conventions-and-definitions">
@@ -1223,21 +1342,97 @@ appear in all capitals, as shown here.<a href="#section-2-1" class="pilcrow">¶<
 <p id="section-4-1">This document has no IANA actions.<a href="#section-4-1" class="pilcrow">¶</a></p>
 </section>
 </div>
-<div id="sec-normative-references">
+<div id="sec-combined-references">
 <section id="section-5">
-      <h2 id="name-normative-references">
-<a href="#section-5" class="section-number selfRef">5. </a><a href="#name-normative-references" class="section-name selfRef">Normative References</a>
+      <h2 id="name-references">
+<a href="#section-5" class="section-number selfRef">5. </a><a href="#name-references" class="section-name selfRef">References</a>
       </h2>
+<div id="sec-normative-references">
+<section id="section-5.1">
+        <h3 id="name-normative-references">
+<a href="#section-5.1" class="section-number selfRef">5.1. </a><a href="#name-normative-references" class="section-name selfRef">Normative References</a>
+        </h3>
 <dl class="references">
 <dt id="RFC2119">[RFC2119]</dt>
-      <dd>
+        <dd>
 <span class="refAuthor">Bradner, S.</span>, <span class="refTitle">"Key words for use in RFCs to Indicate Requirement Levels"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 2119</span>, <span class="seriesInfo">DOI 10.17487/RFC2119</span>, <time datetime="1997-03" class="refDate">March 1997</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc2119">https://www.rfc-editor.org/rfc/rfc2119</a>&gt;</span>. </dd>
 <dd class="break"></dd>
+<dt id="RFC7515">[RFC7515]</dt>
+        <dd>
+<span class="refAuthor">Jones, M.</span>, <span class="refAuthor">Bradley, J.</span>, and <span class="refAuthor">N. Sakimura</span>, <span class="refTitle">"JSON Web Signature (JWS)"</span>, <span class="seriesInfo">RFC 7515</span>, <span class="seriesInfo">DOI 10.17487/RFC7515</span>, <time datetime="2015-05" class="refDate">May 2015</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc7515">https://www.rfc-editor.org/rfc/rfc7515</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7516">[RFC7516]</dt>
+        <dd>
+<span class="refAuthor">Jones, M.</span> and <span class="refAuthor">J. Hildebrand</span>, <span class="refTitle">"JSON Web Encryption (JWE)"</span>, <span class="seriesInfo">RFC 7516</span>, <span class="seriesInfo">DOI 10.17487/RFC7516</span>, <time datetime="2015-05" class="refDate">May 2015</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc7516">https://www.rfc-editor.org/rfc/rfc7516</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7517">[RFC7517]</dt>
+        <dd>
+<span class="refAuthor">Jones, M.</span>, <span class="refTitle">"JSON Web Key (JWK)"</span>, <span class="seriesInfo">RFC 7517</span>, <span class="seriesInfo">DOI 10.17487/RFC7517</span>, <time datetime="2015-05" class="refDate">May 2015</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc7517">https://www.rfc-editor.org/rfc/rfc7517</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7518">[RFC7518]</dt>
+        <dd>
+<span class="refAuthor">Jones, M.</span>, <span class="refTitle">"JSON Web Algorithms (JWA)"</span>, <span class="seriesInfo">RFC 7518</span>, <span class="seriesInfo">DOI 10.17487/RFC7518</span>, <time datetime="2015-05" class="refDate">May 2015</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc7518">https://www.rfc-editor.org/rfc/rfc7518</a>&gt;</span>. </dd>
+<dd class="break"></dd>
 <dt id="RFC8174">[RFC8174]</dt>
-    <dd>
+        <dd>
 <span class="refAuthor">Leiba, B.</span>, <span class="refTitle">"Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 8174</span>, <span class="seriesInfo">DOI 10.17487/RFC8174</span>, <time datetime="2017-05" class="refDate">May 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8174">https://www.rfc-editor.org/rfc/rfc8174</a>&gt;</span>. </dd>
 <dd class="break"></dd>
+<dt id="RFC8414">[RFC8414]</dt>
+        <dd>
+<span class="refAuthor">Jones, M.</span>, <span class="refAuthor">Sakimura, N.</span>, and <span class="refAuthor">J. Bradley</span>, <span class="refTitle">"OAuth 2.0 Authorization Server Metadata"</span>, <span class="seriesInfo">RFC 8414</span>, <span class="seriesInfo">DOI 10.17487/RFC8414</span>, <time datetime="2018-06" class="refDate">June 2018</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8414">https://www.rfc-editor.org/rfc/rfc8414</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9110">[RFC9110]</dt>
+        <dd>
+<span class="refAuthor">Fielding, R., Ed.</span>, <span class="refAuthor">Nottingham, M., Ed.</span>, and <span class="refAuthor">J. Reschke, Ed.</span>, <span class="refTitle">"HTTP Semantics"</span>, <span class="seriesInfo">STD 97</span>, <span class="seriesInfo">RFC 9110</span>, <span class="seriesInfo">DOI 10.17487/RFC9110</span>, <time datetime="2022-06" class="refDate">June 2022</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9110">https://www.rfc-editor.org/rfc/rfc9110</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9111">[RFC9111]</dt>
+      <dd>
+<span class="refAuthor">Fielding, R., Ed.</span>, <span class="refAuthor">Nottingham, M., Ed.</span>, and <span class="refAuthor">J. Reschke, Ed.</span>, <span class="refTitle">"HTTP Caching"</span>, <span class="seriesInfo">STD 98</span>, <span class="seriesInfo">RFC 9111</span>, <span class="seriesInfo">DOI 10.17487/RFC9111</span>, <time datetime="2022-06" class="refDate">June 2022</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9111">https://www.rfc-editor.org/rfc/rfc9111</a>&gt;</span>. </dd>
+<dd class="break"></dd>
 </dl>
+</section>
+</div>
+<div id="sec-informative-references">
+<section id="section-5.2">
+        <h3 id="name-informative-references">
+<a href="#section-5.2" class="section-number selfRef">5.2. </a><a href="#name-informative-references" class="section-name selfRef">Informative References</a>
+        </h3>
+<dl class="references">
+<dt id="FAPI.2.0">[FAPI.2.0]</dt>
+        <dd>
+<span class="refAuthor">Fett, D.</span>, <span class="refAuthor">Tonge, D.</span>, and <span class="refAuthor">J. Heenan</span>, <span class="refTitle">"FAPI 2.0 Security Profile"</span>, <time datetime="2025-02-22" class="refDate">22 February 2025</time>, <span>&lt;<a href="https://openid.net/specs/fapi-security-profile-2_0-final.html">https://openid.net/specs/fapi-security-profile-2_0-final.html</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.demedeiros-oidc-crypto-agility">[I-D.demedeiros-oidc-crypto-agility]</dt>
+        <dd>
+<span class="refAuthor">de Medeiros, B.</span>, <span class="refTitle">"Cryptographic Agility for OpenID Connect"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-demedeiros-oidc-crypto-agility-00</span>, <time datetime="2026-11-16" class="refDate">16 November 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-demedeiros-oidc-crypto-agility-00">https://datatracker.ietf.org/doc/html/draft-demedeiros-oidc-crypto-agility-00</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.ietf-jose-pq-composite-sigs">[I-D.ietf-jose-pq-composite-sigs]</dt>
+        <dd>
+<span class="refAuthor">Prabel, L.</span>, <span class="refAuthor">Shuzhou, S.</span>, <span class="refAuthor">Gray, J.</span>, and <span class="refAuthor">T. Reddy.K</span>, <span class="refTitle">"PQ/T Hybrid Composite Signatures for JOSE and COSE"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-jose-pq-composite-sigs-07</span>, <time datetime="2026-11-23" class="refDate">23 November 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-jose-pq-composite-sigs-07">https://datatracker.ietf.org/doc/html/draft-ietf-jose-pq-composite-sigs-07</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.laxsharma-jose-jwk-set-processing">[I-D.laxsharma-jose-jwk-set-processing]</dt>
+        <dd>
+<span class="refAuthor">Sharma, L.</span>, <span class="refTitle">"Processing Keys That Cannot Be Used in JSON Web Key (JWK) Sets"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-laxsharma-jose-jwk-set-processing-00</span>, <time datetime="2026-12-17" class="refDate">17 December 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-laxsharma-jose-jwk-set-processing-00">https://datatracker.ietf.org/doc/html/draft-laxsharma-jose-jwk-set-processing-00</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="OpenID.Core">[OpenID.Core]</dt>
+        <dd>
+<span class="refAuthor">Sakimura, N.</span>, <span class="refAuthor">Bradley, J.</span>, <span class="refAuthor">Jones, M.</span>, <span class="refAuthor">de Medeiros, B.</span>, and <span class="refAuthor">C. Mortimore</span>, <span class="refTitle">"OpenID Connect Core 1.0 incorporating errata set 2"</span>, <time datetime="2023-12-15" class="refDate">15 December 2023</time>, <span>&lt;<a href="https://openid.net/specs/openid-connect-core-1_0.html">https://openid.net/specs/openid-connect-core-1_0.html</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="OpenID.Discovery">[OpenID.Discovery]</dt>
+        <dd>
+<span class="refAuthor">Sakimura, N.</span>, <span class="refAuthor">Bradley, J.</span>, <span class="refAuthor">Jones, M.</span>, and <span class="refAuthor">E. Jay</span>, <span class="refTitle">"OpenID Connect Discovery 1.0 incorporating errata set 2"</span>, <time datetime="2023-12-15" class="refDate">15 December 2023</time>, <span>&lt;<a href="https://openid.net/specs/openid-connect-discovery-1_0.html">https://openid.net/specs/openid-connect-discovery-1_0.html</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8725">[RFC8725]</dt>
+        <dd>
+<span class="refAuthor">Sheffer, Y.</span>, <span class="refAuthor">Hardt, D.</span>, and <span class="refAuthor">M. Jones</span>, <span class="refTitle">"JSON Web Token Best Current Practices"</span>, <span class="seriesInfo">BCP 225</span>, <span class="seriesInfo">RFC 8725</span>, <span class="seriesInfo">DOI 10.17487/RFC8725</span>, <time datetime="2020-02" class="refDate">February 2020</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8725">https://www.rfc-editor.org/rfc/rfc8725</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9964">[RFC9964]</dt>
+      <dd>
+<span class="refAuthor">Prorock, M.</span> and <span class="refAuthor">O. Steele</span>, <span class="refTitle">"ML-DSA for JSON Object Signing and Encryption (JOSE) and CBOR Object Signing and Encryption (COSE)"</span>, <span class="seriesInfo">RFC 9964</span>, <span class="seriesInfo">DOI 10.17487/RFC9964</span>, <time datetime="2026-05" class="refDate">May 2026</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9964">https://www.rfc-editor.org/rfc/rfc9964</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+</dl>
+</section>
+</div>
 </section>
 </div>
 <div id="acknowledgments">

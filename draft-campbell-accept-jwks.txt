@@ -18,7 +18,29 @@ Expires: 21 June 2027                                          A. Barlow
 
 Abstract
 
-   TODO Abstract
+   The transition toward Post-Quantum Cryptography (PQC) in JSON Object
+   Signing and Encryption (JOSE), such as the introduction of the
+   Algorithm Key Pair (AKP) key type for ML-DSA, has exposed widespread
+   brittleness in deployed JSON Web Key Set (JWKS) consumers.  Rather
+   than ignoring unfamiliar keys, a significant number of deployed
+   libraries and applications fail to parse or accept an entire JWK Set
+   when any single key within it uses an unrecognized key type, curve,
+   or algorithm.  Consequently, Authorization Servers and OpenID
+   Providers cannot simply publish new PQC keys on their jwks_uri
+   endpoints alongside existing classical keys without the risk of
+   breaking existing clients that lack robust JWK Set processing.
+
+   This document describes a pragmatic, minimally invasive interim
+   mechanism using the HTTP Accept request header field (with the
+   application/jwk-set+json media type, or potentially a newly defined
+   media type) as a temporal capability signal when retrieving a JWK
+   Set. This signal allows servers to selectively include newer key
+   types in jwks_uri responses only for clients that indicate modern,
+   fault-tolerant JWK Set processing, enabling incremental PQC key
+   rollout in parallel with broader ecosystem repairs.  This document
+   also updates RFC7517 with stricter rules for ignoring unusable keys
+   within a JWK Set. Operational guidance for multi-key publication, key
+   rotation, and key selection are also provided.
 
 About This Document
 
@@ -31,6 +53,15 @@ About This Document
 
    Source for this draft and an issue tracker can be found at
    https://github.com/bc-pi/acceptance.
+
+Note to Readers
+
+   This draft is intended to stimulate discussion in the OAuth and JOSE
+   communities around practical, low-friction deployment paths for PQC
+   keys on jwks_uri endpoints without introducing permanent protocol
+   bloat.  Feedback on empirical Accept header behavior observed at
+   large Authorization Servers and OpenID Providers is particularly
+   welcome.
 
 Status of This Memo
 
@@ -66,16 +97,66 @@ Copyright Notice
 Table of Contents
 
    1.  Introduction
+     1.1.  Avoiding Invasive "Crypto Agility" Extensions
+     1.2.  The HTTP Accept Header as a Temporal Signal
    2.  Conventions and Definitions
    3.  Security Considerations
    4.  IANA Considerations
-   5.  Normative References
+   5.  References
+     5.1.  Normative References
+     5.2.  Informative References
    Acknowledgments
    Authors' Addresses
 
 1.  Introduction
 
-   TODO Introduction
+   In OAuth 2.0 Authorization Server Metadata [RFC8414] and OpenID
+   Connect Discovery [OpenID.Discovery], an Authorization Server (AS) or
+   OpenID Provider (OP) publishes its public keys as a JSON Web Key
+   (JWK) Set [RFC7517] at a URL advertised via the jwks_uri metadata
+   parameter.  By design, a JWK Set is a collection of keys: it
+   routinely holds multiple keys simultaneously to support graceful key
+   rollover, multiple cryptographic uses (signing and encryption), and
+   multiple algorithms concurrently.
+
+   Implicit in that design is the expectation that a consumer retrieving
+   a JWK Set will examine the keys in the set to find one suitable for
+   the specific cryptographic operation at hand, such as verifying a
+   JSON Web Signature (JWS) [RFC7515], and ignore keys in the set that
+   are not understood or unneeded.  Section 5 of [RFC7517] explicitly
+   recommends that JWKS consumers ignore JWKs within a JWK Set that use
+   "kty" (key type) values that are not understood, that are missing
+   required members, or for which values are out of the supported
+   ranges.
+
+   Unfortunately, real-world implementation practice has frequently
+   fallen short of that expectation.  Early testing and evaluation of
+   ML-DSA for JOSE [RFC9964], which introduces the new AKP (Algorithm
+   Key Pair) "kty" value, revealed that some widely deployed JOSE and
+   OpenID Connect client libraries will reject an entire JWK Set, if
+   _any_ key in the "keys" array contains an unknown "kty", "crv", or
+   "alg" value.  When an AS or OP adds a single AKP key to its jwks_uri
+   document, such clients immediately fail completely, even when every
+   token issued to those clients continues to be signed with more widely
+   used classical algorithm like RS256 or ES256.
+
+   Fixing those libraries and getting updated versions deployed across
+   the ecosystem is necessary work, and efforts to do so are underway.
+   However, software upgrade cycles across can be long and
+   unpredictable.  Without an interim mitigation, an AS/OP is
+   effectively stymied by its most brittle client: it cannot publish PQC
+   verification keys on its standard jwks_uri for _capable_ clients
+   until virtually _all_ brittle legacy clients have been patched.
+
+1.1.  Avoiding Invasive "Crypto Agility" Extensions
+
+   In response to this deployment obstacle, several proposals have
+   emerged that introduce new protocol parameters or endpoints.  While
+   well-intentioned, these approaches carry the substantial drawback of
+   introducing permanent new protocol surface area to work around what
+   is fundamentally a transient issue in JWK Set processing.
+
+1.2.  The HTTP Accept Header as a Temporal Signal
 
 2.  Conventions and Definitions
 
@@ -93,16 +174,99 @@ Table of Contents
 
    This document has no IANA actions.
 
-5.  Normative References
+5.  References
+
+5.1.  Normative References
 
    [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
               Requirement Levels", BCP 14, RFC 2119,
               DOI 10.17487/RFC2119, March 1997,
               <https://www.rfc-editor.org/rfc/rfc2119>.
 
+   [RFC7515]  Jones, M., Bradley, J., and N. Sakimura, "JSON Web
+              Signature (JWS)", RFC 7515, DOI 10.17487/RFC7515, May
+              2015, <https://www.rfc-editor.org/rfc/rfc7515>.
+
+   [RFC7516]  Jones, M. and J. Hildebrand, "JSON Web Encryption (JWE)",
+              RFC 7516, DOI 10.17487/RFC7516, May 2015,
+              <https://www.rfc-editor.org/rfc/rfc7516>.
+
+   [RFC7517]  Jones, M., "JSON Web Key (JWK)", RFC 7517,
+              DOI 10.17487/RFC7517, May 2015,
+              <https://www.rfc-editor.org/rfc/rfc7517>.
+
+   [RFC7518]  Jones, M., "JSON Web Algorithms (JWA)", RFC 7518,
+              DOI 10.17487/RFC7518, May 2015,
+              <https://www.rfc-editor.org/rfc/rfc7518>.
+
    [RFC8174]  Leiba, B., "Ambiguity of Uppercase vs Lowercase in RFC
               2119 Key Words", BCP 14, RFC 8174, DOI 10.17487/RFC8174,
               May 2017, <https://www.rfc-editor.org/rfc/rfc8174>.
+
+   [RFC8414]  Jones, M., Sakimura, N., and J. Bradley, "OAuth 2.0
+              Authorization Server Metadata", RFC 8414,
+              DOI 10.17487/RFC8414, June 2018,
+              <https://www.rfc-editor.org/rfc/rfc8414>.
+
+   [RFC9110]  Fielding, R., Ed., Nottingham, M., Ed., and J. Reschke,
+              Ed., "HTTP Semantics", STD 97, RFC 9110,
+              DOI 10.17487/RFC9110, June 2022,
+              <https://www.rfc-editor.org/rfc/rfc9110>.
+
+   [RFC9111]  Fielding, R., Ed., Nottingham, M., Ed., and J. Reschke,
+              Ed., "HTTP Caching", STD 98, RFC 9111,
+              DOI 10.17487/RFC9111, June 2022,
+              <https://www.rfc-editor.org/rfc/rfc9111>.
+
+5.2.  Informative References
+
+   [FAPI.2.0] Fett, D., Tonge, D., and J. Heenan, "FAPI 2.0 Security
+              Profile", 22 February 2025, <https://openid.net/specs/
+              fapi-security-profile-2_0-final.html>.
+
+   [I-D.demedeiros-oidc-crypto-agility]
+              de Medeiros, B., "Cryptographic Agility for OpenID
+              Connect", Work in Progress, Internet-Draft, draft-
+              demedeiros-oidc-crypto-agility-00, 16 November 2026,
+              <https://datatracker.ietf.org/doc/html/draft-demedeiros-
+              oidc-crypto-agility-00>.
+
+   [I-D.ietf-jose-pq-composite-sigs]
+              Prabel, L., Shuzhou, S., Gray, J., and T. Reddy.K, "PQ/T
+              Hybrid Composite Signatures for JOSE and COSE", Work in
+              Progress, Internet-Draft, draft-ietf-jose-pq-composite-
+              sigs-07, 23 November 2026,
+              <https://datatracker.ietf.org/doc/html/draft-ietf-jose-pq-
+              composite-sigs-07>.
+
+   [I-D.laxsharma-jose-jwk-set-processing]
+              Sharma, L., "Processing Keys That Cannot Be Used in JSON
+              Web Key (JWK) Sets", Work in Progress, Internet-Draft,
+              draft-laxsharma-jose-jwk-set-processing-00, 17 December
+              2026, <https://datatracker.ietf.org/doc/html/draft-
+              laxsharma-jose-jwk-set-processing-00>.
+
+   [OpenID.Core]
+              Sakimura, N., Bradley, J., Jones, M., de Medeiros, B., and
+              C. Mortimore, "OpenID Connect Core 1.0 incorporating
+              errata set 2", 15 December 2023,
+              <https://openid.net/specs/openid-connect-core-1_0.html>.
+
+   [OpenID.Discovery]
+              Sakimura, N., Bradley, J., Jones, M., and E. Jay, "OpenID
+              Connect Discovery 1.0 incorporating errata set 2", 15
+              December 2023, <https://openid.net/specs/openid-connect-
+              discovery-1_0.html>.
+
+   [RFC8725]  Sheffer, Y., Hardt, D., and M. Jones, "JSON Web Token Best
+              Current Practices", BCP 225, RFC 8725,
+              DOI 10.17487/RFC8725, February 2020,
+              <https://www.rfc-editor.org/rfc/rfc8725>.
+
+   [RFC9964]  Prorock, M. and O. Steele, "ML-DSA for JSON Object Signing
+              and Encryption (JOSE) and CBOR Object Signing and
+              Encryption (COSE)", RFC 9964, DOI 10.17487/RFC9964, May
+              2026, <https://www.rfc-editor.org/rfc/rfc9964>.
 
 Acknowledgments
 
