@@ -1,7 +1,7 @@
 ---
 title: Content Negotiation as a Transition Signal for HTTPS JSON Web Key Set (JWKS) Endpoints
 abbrev: CNTS for HTTPS JWKS URIS
-category: std
+category: info
 
 docname: draft-campbell-accept-jwks-latest
 submissiontype: IETF
