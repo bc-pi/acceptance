@@ -64,9 +64,6 @@ informative:
   RFC7638:
   RFC8725:
   RFC9964:
-  I-D.ietf-jose-pq-composite-sigs:
-  I-D.laxsharma-jose-jwk-set-processing:
-  I-D.demedeiros-oidc-crypto-agility:
   OpenID.Core:
     title: "OpenID Connect Core 1.0 incorporating errata set 2"
     target: https://openid.net/specs/openid-connect-core-1_0.html
