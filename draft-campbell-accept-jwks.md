@@ -68,6 +68,7 @@ normative:
 
 informative:
   RFC7638:
+  RFC8701:
   RFC8725:
   RFC9964:
   OpenID.Core:
@@ -421,8 +422,24 @@ forced re-fetch denial-of-service attacks.
 
 # Security Considerations {#security}
 
-TODO Security
-
+* **Mixed Classical and PQC Key Sets:** Publishing classical and PQC
+  signing or encryption keys in the same JWK Set does not introduce
+  downgrade vulnerabilities when verifiers and JWE senders enforce local
+  algorithm policy {{RFC8725}}. A peer requiring PQC rejects classical
+  `"alg"` values outright regardless of what other keys appear in `jwks_uri`.
+* **Non-Security Nature of `Accept`:** Content negotiation via
+  `application/jwks+json` is an operational availability hint transported
+  over TLS to a `jwks_uri` {{RFC8414}}{{OpenID.Discovery}}, not a security boundary or
+  cryptographic negotiation mechanism.
+* **Grease Testing:** Producers MAY optionally include synthetic JWK entry
+  with an unknown/unregistered `"kty"` or `"alg"` value (somewhat analogous to TLS
+  GREASE {{RFC8701}}) in `application/jwks+json` responses to continuously verify that
+  consumers advertising `application/jwks+json` genuinely ignore unfamiliar key types.
+* **Cache Isolation and DoS Controls:** Producers filtering on `Accept`
+  MUST emit `Vary: Accept` ({{caching}}) to prevent cross-population
+  cache poisoning. Consumers MUST rate-limit cache-miss re-fetches and
+  bound candidate key verification attempts and JWK Set payload sizes,
+  noting that PQC keys can be substantially larger than classical ones.
 
 # IANA Considerations {#iana}
 
