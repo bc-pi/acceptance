@@ -1250,6 +1250,9 @@ Authorization Servers and OpenID Providers is particularly welcome.<a href="#sec
 <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.1">
                 <p id="section-toc.1-1.5.2.1.1"><a href="#section-5.1" class="auto internal xref">5.1</a>.  <a href="#name-multi-key-publication-and-r" class="internal xref">Multi-Key Publication and Rollover</a></p>
 </li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.2">
+                <p id="section-toc.1-1.5.2.2.1"><a href="#section-5.2" class="auto internal xref">5.2</a>.  <a href="#name-key-selection-and-duplicate" class="internal xref">Key Selection and Duplicate <code>"kid"</code> Handling</a></p>
+</li>
             </ul>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6">
@@ -1598,6 +1601,40 @@ an inbound JWS (or when refreshing encryption keys), a consumer
 re-fetches the <code>jwks_uri</code> content (sending <code>Accept</code> per <a href="#consumer-behavior" class="auto internal xref">Section 3.2</a>),
 subject to per-URI rate limiting or cooldown intervals to prevent
 forced re-fetch denial-of-service attacks.<a href="#section-5.1-5" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="key-selection-and-duplicate-kid-handling">
+<section id="section-5.2">
+        <h3 id="name-key-selection-and-duplicate">
+<a href="#section-5.2" class="section-number selfRef">5.2. </a><a href="#name-key-selection-and-duplicate" class="section-name selfRef">Key Selection and Duplicate <code>"kid"</code> Handling</a>
+        </h3>
+<ul class="normal">
+<li class="normal" id="section-5.2-1.1">
+            <p id="section-5.2-1.1.1"><strong>Local Policy First:</strong> Before key lookup, a JWS verifier <span class="bcp14">MUST</span> confirm
+that the JWS Protected Header <code>"alg"</code> is permitted by its local
+security policy <span><a href="https://rfc-editor.org/rfc/rfc8725#section-3.1" class="relref">Section 3.1</a> of [<a href="#RFC8725" class="cite xref">RFC8725</a>]</span>; a JWE sender <span class="bcp14">MUST</span> choose
+an encryption algorithm permitted by local policy and peer metadata.
+The presence of a key in <code>jwks_uri</code> does not by itself authorizes an algorithm.<a href="#section-5.2-1.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-5.2-1.2">
+            <p id="section-5.2-1.2.1"><strong>Multi-Attribute Matching:</strong> For JWS verification, a usable JWK
+matches only if: (1) <code>"kid"</code> matches when present in the JWS header;
+(2) <code>"use"</code> (if present) is <code>"sig"</code>; (3) <code>"kty"</code> and <code>"crv"</code> (if present) are compatible with the
+JWS <code>"alg"</code>; and (4) JWK <code>"alg"</code> (if present) equals the JWS <code>"alg"</code>.
+For JWE encryption, the sender selects a usable JWK from the
+recipient's <code>jwks_uri</code> whose <code>"use"</code> (if present) is <code>"enc"</code> and whose <code>"kty"</code>,
+<code>"crv"</code> (if present), and <code>"alg"</code> (if present) are compatible with the chosen JWE <code>"alg"</code>.<a href="#section-5.2-1.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-5.2-1.3">
+            <p id="section-5.2-1.3.1"><strong>Duplicate <code>"kid"</code> Resilience:</strong> Following
+Section 5.4.3 of <span>[<a href="#FAPI.2.0" class="cite xref">FAPI.2.0</a>]</span>, consumers <span class="bcp14">MUST NOT</span> reject a JWK Set
+containing duplicate <code>"kid"</code> values and <span class="bcp14">MUST NOT</span> fail simply because
+the first <code>"kid"</code> match has an incompatible <code>"kty"</code>, <code>"crv"</code>, <code>"alg"</code>,
+or <code>"use"</code>. Consumers <span class="bcp14">MUST</span> filter all matching <code>"kid"</code> entries by the
+compatibility criteria above. For JWS verification, remaining
+candidates (up to a reasonable bound) can be tried until one verifies.<a href="#section-5.2-1.3.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
 </section>
 </div>
 </section>
