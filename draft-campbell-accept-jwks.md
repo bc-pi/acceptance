@@ -18,11 +18,18 @@ keyword:
   - OIDC
   - PQC
   - ML-DSA
+  - JOSE
+  - JWS
+  - JWT
+  - JWE
   - AKP
   - Content Negotiation
   - Accept Header
   - PQ
   - PQT
+  - PQ/T
+  - CRQC
+  - post-quantum
 
 venue:
 #  group: tbd but maybe "OAuth" or "JOSE"
