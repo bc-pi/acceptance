@@ -110,6 +110,7 @@ Table of Contents
      5.2.  Key Selection and Duplicate "kid" Handling
    6.  Security Considerations
    7.  IANA Considerations
+     7.1.  Media Type Registration
    8.  References
      8.1.  Normative References
      8.2.  Informative References
@@ -450,7 +451,57 @@ Table of Contents
 
 7.  IANA Considerations
 
-   This document has no IANA actions.
+7.1.  Media Type Registration
+
+   IANA is requested to register the application/jwks+json media type in
+   the "Media Types" registry [IANA.MediaTypes] per [RFC6838] as
+   follows:
+
+   Type name:  application
+
+   Subtype name:  jwks+json
+
+   Required parameters:  n/a
+
+   Optional parameters:  n/a
+
+   Encoding considerations:  binary (application/jwks+json values are
+      UTF-8 encoded JSON text, matching the encoding considerations of
+      application/json in [RFC8259])
+
+   Security considerations:  See the Security Considerations section of
+      RFC XX_this_XX and Section 9 of [RFC7517].
+
+   Interoperability considerations:  Represents a JSON Web Key Set
+      [RFC7517] whose consumers and producers adhere to the resilient
+      per-key processing and selection rules of RFC XX_this_XX.
+
+   Published specification:  RFC XX_this_XX
+
+   Applications that use this media type:  OAuth 2.0 and 2.1, OpenID
+      Connect, and other applications using JSON Object Signing and
+      Encryption (JOSE) that retrieve or publish JSON Web Key Sets over
+      HTTP.
+
+   Fragment identifier considerations:  Same as application/json
+      [RFC8259].
+
+   Additional information:  Magic number(s): n/a
+
+      File extension(s): jwks, json
+
+      Macintosh file type code(s): TEXT
+
+   Person & email address to contact for further information:  TBD
+      jose@ietf.org or oauth@ietf.org or iesg@ietf.org
+
+   Intended usage:  COMMON
+
+   Restrictions on usage:  none
+
+   Author:  See the Authors' Addresses section of RFC XX_this_XX.
+
+   Change controller:  IETF
 
 8.  References
 
@@ -460,6 +511,11 @@ Table of Contents
               Requirement Levels", BCP 14, RFC 2119,
               DOI 10.17487/RFC2119, March 1997,
               <https://www.rfc-editor.org/rfc/rfc2119>.
+
+   [RFC6838]  Freed, N., Klensin, J., and T. Hansen, "Media Type
+              Specifications and Registration Procedures", BCP 13,
+              RFC 6838, DOI 10.17487/RFC6838, January 2013,
+              <https://www.rfc-editor.org/rfc/rfc6838>.
 
    [RFC7515]  Jones, M., Bradley, J., and N. Sakimura, "JSON Web
               Signature (JWS)", RFC 7515, DOI 10.17487/RFC7515, May
@@ -481,6 +537,11 @@ Table of Contents
               2119 Key Words", BCP 14, RFC 8174, DOI 10.17487/RFC8174,
               May 2017, <https://www.rfc-editor.org/rfc/rfc8174>.
 
+   [RFC8259]  Bray, T., Ed., "The JavaScript Object Notation (JSON) Data
+              Interchange Format", STD 90, RFC 8259,
+              DOI 10.17487/RFC8259, December 2017,
+              <https://www.rfc-editor.org/rfc/rfc8259>.
+
    [RFC8414]  Jones, M., Sakimura, N., and J. Bradley, "OAuth 2.0
               Authorization Server Metadata", RFC 8414,
               DOI 10.17487/RFC8414, June 2018,
@@ -501,6 +562,10 @@ Table of Contents
    [FAPI.2.0] Fett, D., Tonge, D., and J. Heenan, "FAPI 2.0 Security
               Profile", 22 February 2025, <https://openid.net/specs/
               fapi-security-profile-2_0-final.html>.
+
+   [IANA.MediaTypes]
+              "Media Types", n.d., <https://www.iana.org/assignments/
+              media-types/media-types.xhtml>.
 
    [OpenID.Core]
               Sakimura, N., Bradley, J., Jones, M., de Medeiros, B., and
