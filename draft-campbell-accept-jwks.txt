@@ -5,11 +5,11 @@
 Network Working Group                                        B. Campbell
 Internet-Draft                                             Ping Identity
 Intended status: Standards Track                               F. Skokan
-Expires: 21 June 2027                                          A. Barlow
+Expires: 22 June 2027                                          A. Barlow
                                                                    Auth0
                                                               A. Parecki
                                                                     Okta
-                                                        18 December 2026
+                                                        19 December 2026
 
 
  Content Negotiation as a Transition Signal for JSON Web Key Set (JWKS)
@@ -78,7 +78,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 21 June 2027.
+   This Internet-Draft will expire on 22 June 2027.
 
 Copyright Notice
 
@@ -158,6 +158,59 @@ Table of Contents
 
 1.2.  The HTTP Accept Header as a Temporal Signal
 
+   HTTP content negotiation via the Accept request header field
+   Section 12.5.1 of [RFC9110] offers a way to signal robust JWK Set
+   processing directly on jwks_uri requests without altering OAuth
+   message flows or plumbing a new endpoint (such as an alternate keys
+   URI) through discovery metadata, client registration schemas,
+   configuration stores, administrative user interfaces, and runtime
+   code across every context where jwks_uri is already used.
+
+   One potentially natural candidate for that signal is the application/
+   jwk-set+json media type defined by Section 8.5.1 of [RFC7517], since
+   legacy HTTP clients and older JOSE libraries typically send Accept:
+   */*, Accept: application/json, or no Accept header field at all.
+   However, surveys of deployed open-source implementations show that
+   relying on application/jwk-set+json alone is not sufficiently free of
+   ambiguity at scale:
+
+   *  Several widely used JOSE libraries that crash on unknown key types
+      do not perform HTTP fetching themselves, meaning an outer
+      application or framework can send Accept: application/jwk-set+json
+      before handing the response to a brittle parser.
+
+   *  Some frameworks that send Accept: application/jwk-set+json
+      delegate parsing to underlying JOSE libraries whose older versions
+      fail on unknown key types, or defer exceptions until application
+      code iterates over keys and invokes key-material extraction
+      functionality without resilient error handling at the individual
+      key level.
+
+   *  Many libraries that have added initial PQC support do not yet
+      include application/jwk-set+json in the Accept header anyway,
+      meaning an existing header yields limited immediate coverage in
+      exchange for non-zero outage risk.
+
+   To provide an unambiguous, zero-false-positive signal, this document
+   defines a new media type, application/jwks+json, whose representation
+   is syntactically identical to a [RFC7517] JWK Set JSON object but
+   whose use in content negotiation carries explicit processing
+   semantics: a consumer advertising application/jwks+json in Accept
+   positively asserts that its entire JWK Set handling pipeline—from
+   JSON parsing through native key instantiation and application-level
+   key selection—conforms to the fault-tolerant processing and selection
+   rules defined herein.
+
+   Equipped with this signal, a jwks_uri producer can safely return its
+   complete JWK Set (including AKP or other post-quantum, composite
+   signing, or hybrid encryption keys) when Accept explicitly includes
+   application/jwks+json, while serving a filtered, classical-only JWK
+   Set to legacy requests.  Capable peers can thus adopt PQC keys
+   incrementally on existing jwks_uri endpoints in parallel with broader
+   ecosystem library upgrades.  This mechanism is strictly focused on
+   safe JWK Set delivery and is orthogonal to how peers determine which
+   cryptographic algorithms to use in particular protocol interactions.
+
 2.  Conventions and Definitions
 
    The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
@@ -165,6 +218,14 @@ Table of Contents
    "OPTIONAL" in this document are to be interpreted as described in
    BCP 14 [RFC2119] [RFC8174] when, and only when, they appear in all
    capitals, as shown here.
+
+   This document uses terms from [RFC7515], [RFC7516], [RFC7517],
+   [RFC8414], [OpenID.Core], and [RFC9110]. *JWK Set Producer*
+   ("producer") refers to any HTTP endpoint serving a JWK Set (including
+   an AS/OP jwks_uri or a client's jwks_uri). *JWK Set Consumer*
+   ("consumer") refers to any entity fetching and processing that JWK
+   Set (including a client, Relying Party, Resource Server, or an AS/OP
+   fetching a client's jwks_uri).
 
 3.  Security Considerations
 
