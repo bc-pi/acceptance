@@ -451,28 +451,6 @@ Table of Contents
               Profile", 22 February 2025, <https://openid.net/specs/
               fapi-security-profile-2_0-final.html>.
 
-   [I-D.demedeiros-oidc-crypto-agility]
-              de Medeiros, B., "Cryptographic Agility for OpenID
-              Connect", Work in Progress, Internet-Draft, draft-
-              demedeiros-oidc-crypto-agility-00, 16 November 2026,
-              <https://datatracker.ietf.org/doc/html/draft-demedeiros-
-              oidc-crypto-agility-00>.
-
-   [I-D.ietf-jose-pq-composite-sigs]
-              Prabel, L., Shuzhou, S., Gray, J., and T. Reddy.K, "PQ/T
-              Hybrid Composite Signatures for JOSE and COSE", Work in
-              Progress, Internet-Draft, draft-ietf-jose-pq-composite-
-              sigs-07, 23 November 2026,
-              <https://datatracker.ietf.org/doc/html/draft-ietf-jose-pq-
-              composite-sigs-07>.
-
-   [I-D.laxsharma-jose-jwk-set-processing]
-              Sharma, L., "Processing Keys That Cannot Be Used in JSON
-              Web Key (JWK) Sets", Work in Progress, Internet-Draft,
-              draft-laxsharma-jose-jwk-set-processing-00, 17 December
-              2026, <https://datatracker.ietf.org/doc/html/draft-
-              laxsharma-jose-jwk-set-processing-00>.
-
    [OpenID.Core]
               Sakimura, N., Bradley, J., Jones, M., de Medeiros, B., and
               C. Mortimore, "OpenID Connect Core 1.0 incorporating
