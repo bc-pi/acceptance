@@ -391,6 +391,28 @@ re-fetches the `jwks_uri` content (sending `Accept` per {{consumer-behavior}}),
 subject to per-URI rate limiting or cooldown intervals to prevent
 forced re-fetch denial-of-service attacks.
 
+## Key Selection and Duplicate `"kid"` Handling
+
+* **Local Policy First:** Before key lookup, a JWS verifier MUST confirm
+  that the JWS Protected Header `"alg"` is permitted by its local
+  security policy {{Section 3.1 of RFC8725}}; a JWE sender MUST choose
+  an encryption algorithm permitted by local policy and peer metadata.
+  The presence of a key in `jwks_uri` does not by itself authorizes an algorithm.
+* **Multi-Attribute Matching:** For JWS verification, a usable JWK
+  matches only if: (1) `"kid"` matches when present in the JWS header;
+  (2) `"use"` (if present) is `"sig"`; (3) `"kty"` and `"crv"` (if present) are compatible with the
+  JWS `"alg"`; and (4) JWK `"alg"` (if present) equals the JWS `"alg"`.
+  For JWE encryption, the sender selects a usable JWK from the
+  recipient's `jwks_uri` whose `"use"` (if present) is `"enc"` and whose `"kty"`,
+  `"crv"` (if present), and `"alg"` (if present) are compatible with the chosen JWE `"alg"`.
+* **Duplicate `"kid"` Resilience:** Following
+  Section 5.4.3 of {{FAPI.2.0}}, consumers MUST NOT reject a JWK Set
+  containing duplicate `"kid"` values and MUST NOT fail simply because
+  the first `"kid"` match has an incompatible `"kty"`, `"crv"`, `"alg"`,
+  or `"use"`. Consumers MUST filter all matching `"kid"` entries by the
+  compatibility criteria above. For JWS verification, remaining
+  candidates (up to a reasonable bound) can be tried until one verifies.
+
 # Security Considerations {#security}
 
 TODO Security
