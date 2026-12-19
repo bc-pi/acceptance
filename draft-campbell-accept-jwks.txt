@@ -2,7 +2,7 @@
 
 
 
-Network Working Group                                        B. Campbell
+OAUTH or JOSE?                                               B. Campbell
 Internet-Draft                                             Ping Identity
 Intended status: Standards Track                               F. Skokan
 Expires: 22 June 2027                                          A. Barlow
@@ -12,8 +12,8 @@ Expires: 22 June 2027                                          A. Barlow
                                                         19 December 2026
 
 
- Content Negotiation as a Transition Signal for JSON Web Key Set (JWKS)
-                               Endpoints
+ Content Negotiation as a Transition Signal for HTTPS JSON Web Key Set
+                            (JWKS) Endpoints
                    draft-campbell-accept-jwks-latest
 
 Abstract
