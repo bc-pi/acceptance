@@ -58,10 +58,12 @@ author:
     email: aaron@parecki.com
 
 normative:
+  RFC6838:
   RFC7515:
   RFC7516:
   RFC7517:
   RFC7518:
+  RFC8259:
   RFC8414:
   RFC9110:
   RFC9111:
@@ -98,6 +100,9 @@ informative:
       - ins: D. Tonge
       - ins: J. Heenan
     date: 2025-02-22
+  IANA.MediaTypes:
+    title: "Media Types"
+    target: https://www.iana.org/assignments/media-types/media-types.xhtml
 
 ...
 
@@ -443,7 +448,68 @@ forced re-fetch denial-of-service attacks.
 
 # IANA Considerations {#iana}
 
-This document has no IANA actions.
+## Media Type Registration
+
+IANA is requested to register the `application/jwks+json` media type in
+the "Media Types" registry {{IANA.MediaTypes}} per {{RFC6838}} as follows:
+
+Type name:
+: application
+
+Subtype name:
+: jwks+json
+
+Required parameters:
+: n/a
+
+Optional parameters:
+: n/a
+
+Encoding considerations:
+: binary (`application/jwks+json` values are UTF-8 encoded JSON text,
+matching the encoding considerations of `application/json` in
+{{RFC8259}})
+
+Security considerations:
+: See the Security Considerations section of RFC XX_this_XX and Section 9 of
+{{RFC7517}}.
+
+Interoperability considerations:
+: Represents a JSON Web Key Set {{RFC7517}} whose consumers and
+producers adhere to the resilient per-key processing and selection
+rules of RFC XX_this_XX.
+
+Published specification:
+: RFC XX_this_XX
+
+Applications that use this media type:
+: OAuth 2.0 and 2.1, OpenID Connect, and other applications using JSON Object
+Signing and Encryption (JOSE) that retrieve or publish JSON Web Key
+Sets over HTTP.
+
+Fragment identifier considerations:
+: Same as `application/json` {{RFC8259}}.
+
+Additional information:
+: Magic number(s): n/a
+: File extension(s): jwks, json
+: Macintosh file type code(s): TEXT
+
+Person & email address to contact for further information:
+: TBD jose@ietf.org or oauth@ietf.org or iesg@ietf.org
+
+Intended usage:
+: COMMON
+
+Restrictions on usage:
+: none
+
+Author:
+: See the Authors' Addresses section of RFC XX_this_XX.
+
+Change controller:
+: IETF
+
 
 
 --- back
