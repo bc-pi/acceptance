@@ -1652,7 +1652,34 @@ candidates (up to a reasonable bound) can be tried until one verifies.<a href="#
       <h2 id="name-security-considerations">
 <a href="#section-6" class="section-number selfRef">6. </a><a href="#name-security-considerations" class="section-name selfRef">Security Considerations</a>
       </h2>
-<p id="section-6-1">TODO Security<a href="#section-6-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-6-1.1">
+          <p id="section-6-1.1.1"><strong>Mixed Classical and PQC Key Sets:</strong> Publishing classical and PQC
+signing or encryption keys in the same JWK Set does not introduce
+downgrade vulnerabilities when verifiers and JWE senders enforce local
+algorithm policy <span>[<a href="#RFC8725" class="cite xref">RFC8725</a>]</span>. A peer requiring PQC rejects classical
+<code>"alg"</code> values outright regardless of what other keys appear in <code>jwks_uri</code>.<a href="#section-6-1.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-6-1.2">
+          <p id="section-6-1.2.1"><strong>Non-Security Nature of <code>Accept</code>:</strong> Content negotiation via
+<code>application/jwks+json</code> is an operational availability hint transported
+over TLS to a <code>jwks_uri</code> <span>[<a href="#RFC8414" class="cite xref">RFC8414</a>]</span><span>[<a href="#OpenID.Discovery" class="cite xref">OpenID.Discovery</a>]</span>, not a security boundary or
+cryptographic negotiation mechanism.<a href="#section-6-1.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-6-1.3">
+          <p id="section-6-1.3.1"><strong>Grease Testing:</strong> Producers <span class="bcp14">MAY</span> optionally include synthetic JWK entry
+with an unknown/unregistered <code>"kty"</code> or <code>"alg"</code> value (somewhat analogous to TLS
+GREASE <span>[<a href="#RFC8701" class="cite xref">RFC8701</a>]</span>) in <code>application/jwks+json</code> responses to continuously verify that
+consumers advertising <code>application/jwks+json</code> genuinely ignore unfamiliar key types.<a href="#section-6-1.3.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-6-1.4">
+          <p id="section-6-1.4.1"><strong>Cache Isolation and DoS Controls:</strong> Producers filtering on <code>Accept</code>
+            <span class="bcp14">MUST</span> emit <code>Vary: Accept</code> (<a href="#caching" class="auto internal xref">Section 3.3</a>) to prevent cross-population
+cache poisoning. Consumers <span class="bcp14">MUST</span> rate-limit cache-miss re-fetches and
+bound candidate key verification attempts and JWK Set payload sizes,
+noting that PQC keys can be substantially larger than classical ones.<a href="#section-6-1.4.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
 </section>
 </div>
 <div id="iana">
@@ -1734,6 +1761,10 @@ candidates (up to a reasonable bound) can be tried until one verifies.<a href="#
 <dt id="RFC7638">[RFC7638]</dt>
         <dd>
 <span class="refAuthor">Jones, M.</span> and <span class="refAuthor">N. Sakimura</span>, <span class="refTitle">"JSON Web Key (JWK) Thumbprint"</span>, <span class="seriesInfo">RFC 7638</span>, <span class="seriesInfo">DOI 10.17487/RFC7638</span>, <time datetime="2015-09" class="refDate">September 2015</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc7638">https://www.rfc-editor.org/rfc/rfc7638</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8701">[RFC8701]</dt>
+        <dd>
+<span class="refAuthor">Benjamin, D.</span>, <span class="refTitle">"Applying Generate Random Extensions And Sustain Extensibility (GREASE) to TLS Extensibility"</span>, <span class="seriesInfo">RFC 8701</span>, <span class="seriesInfo">DOI 10.17487/RFC8701</span>, <time datetime="2020-01" class="refDate">January 2020</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8701">https://www.rfc-editor.org/rfc/rfc8701</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="RFC8725">[RFC8725]</dt>
         <dd>
