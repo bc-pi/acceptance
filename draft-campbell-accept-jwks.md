@@ -1,19 +1,18 @@
 ---
-title: Content Negotiation as a Transition Signal for JSON Web Key Set (JWKS) Endpoints
-abbrev: JWKS Accept Signal
+title: Content Negotiation as a Transition Signal for HTTPS JSON Web Key Set (JWKS) Endpoints
+abbrev: CNTS for HTTPS JWKS URIS
 category: std
 
 docname: draft-campbell-accept-jwks-latest
 submissiontype: IETF
-number:
-date:
 consensus: true
 v: 3
-# area: AREA
-# workgroup: WG Working Group
+area: SEC
+workgroup: OAUTH or JOSE?
 keyword:
   - JWK
   - JWKS
+  - jwks_uri
   - OAuth
   - OpenID Connect
   - OIDC
@@ -26,27 +25,27 @@ keyword:
   - PQT
 
 venue:
-#  group: WG
+#  group: tbd but maybe "OAuth" or "JOSE"
 #  type: Working Group
-#  mail: WG@example.com
-#  arch: https://example.com/WG
+#  mail: tbd but maybe "jose@ietf.org" or "oauth@ieft.org"
+#  arch: tbd but maybe "https://mailarchive.ietf.org/arch/browse/jose/" or "https://mailarchive.ietf.org/arch/browse/oauth/"
   github: "bc-pi/acceptance"
   latest: "https://bc-pi.github.io/acceptance/draft-campbell-accept-jwks.html"
 
 author:
-  - ins: B. Campbell
+  -
     name: Brian Campbell
     org: Ping Identity
     email: bcampbell@pingidentity.com
-  - ins: F. Skokan
+  -
     name: Filip Skokan
     org: Auth0
     email: panva.ip@gmail.com
-  - ins: A. Barlow
+  -
     name: Andy Barlow
     org: Auth0
     email: andy.barlow@auth0.com
-  - ins: A. Parecki
+  -
     name: Aaron Parecki
     org: Okta
     email: aaron@parecki.com
