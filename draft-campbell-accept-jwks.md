@@ -517,4 +517,42 @@ Change controller:
 # Acknowledgments
 {:numbered="false"}
 
-TODO acknowledge.
+This document builds on discussions, library testing, conformance work,
+and analysis across the IETF JOSE and OAuth Working Groups and the
+OpenID Foundation regarding post-quantum transition readiness and JWT and JWK
+Set interoperability. The authors would like to thank
+Akila Amarasinghe,
+Sahil Arora,
+Dirk Balfanz,
+John Bradley,
+Ralph Bragg,
+Deb Cooley,
+Joe DeCock,
+Andrii Deinega,
+Breno de Medeiros,
+Pam Dingle,
+James Elliott,
+Dick Hardt,
+Joseph Heenan,
+Ethan Heilman,
+Gail Hodges,
+Michael B. Jones,
+Egor Khaklin,
+Jamshid Khosravian,
+Frederik Krogsdal Jacobsen,
+Jean-François ("Jeff") Lombardo,
+Neil Madden,
+Christopher Patton,
+Karthik Rampalli,
+Yaroslav Rosomakho,
+Nat Sakimura,
+Phil Schmieder,
+Laxmikant Sharma,
+Hirsch Singhal,
+Orie Steele,
+Tejaswi Suresh,
+Scott "not Tomlinson" Tomilson,
+Nick Watson,
+Bas Westerbaan,
+and likely others
+for their related work, insights, inspiration, provocation, and feedback.
