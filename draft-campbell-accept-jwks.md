@@ -8,7 +8,7 @@ submissiontype: IETF
 consensus: true
 v: 3
 area: SEC
-workgroup: OAUTH or JOSE?
+workgroup: OAUTH or maybe JOSE?
 keyword:
   - JWK
   - JWKS
