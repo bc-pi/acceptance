@@ -2,7 +2,7 @@
 
 
 
-OAUTH or JOSE?                                               B. Campbell
+OAUTH or maybe JOSE?                                         B. Campbell
 Internet-Draft                                             Ping Identity
 Intended status: Informational                                 F. Skokan
 Expires: 23 June 2027                                          A. Barlow
@@ -30,16 +30,16 @@ Abstract
    breaking existing clients that lack robust JWK Set processing.
 
    This document describes a pragmatic, minimally invasive interim
-   mechanism using the HTTP Accept request header field (with the
-   application/jwk-set+json media type, or potentially a newly defined
-   media type) as a temporal capability signal when retrieving a JWK
-   Set. This signal allows servers to selectively include newer key
-   types in jwks_uri responses only for clients that indicate modern,
-   fault-tolerant JWK Set processing, enabling incremental PQC key
-   rollout in parallel with broader ecosystem repairs.  This document
-   also updates RFC7517 with stricter rules for ignoring unusable keys
-   within a JWK Set. Operational guidance for multi-key publication, key
-   rotation, and key selection are also provided.
+   mechanism using the HTTP Accept request header field with a newly
+   defined application/jwks+jsonmedia type as a temporal, but also
+   reasonable long-term, capability signal when retrieving a JWK Set.
+   This signal allows servers to selectively include newer key types in
+   jwks_uri responses only for clients that indicate modern, fault-
+   tolerant JWK Set processing, enabling incremental PQC key rollout in
+   parallel with broader ecosystem repairs.  This document also updates
+   RFC7517 with stricter rules for ignoring unusable keys within a JWK
+   Set. Operational guidance for multi-key publication, key rotation,
+   and key selection are also provided.
 
 About This Document
 

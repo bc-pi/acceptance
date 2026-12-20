@@ -22,9 +22,9 @@ cannot simply publish new PQC keys on their  jwks_uri  endpoints
 alongside existing classical keys without the risk of breaking existing clients
 that lack robust JWK Set processing. 
        This document describes a pragmatic, minimally invasive interim
-mechanism using the HTTP  Accept  request header field (with the
- application/jwk-set+json  media type, or potentially a newly defined
-media type) as a temporal capability signal when retrieving a JWK Set.
+mechanism using the HTTP  Accept  request header field with
+a newly defined  application/jwks+json media type as a temporal,
+but also reasonable long-term, capability signal when retrieving a JWK Set.
 This signal allows servers to selectively include newer key types in
  jwks_uri  responses only for clients that indicate modern, fault-tolerant
 JWK Set processing, enabling incremental PQC key rollout in parallel with
@@ -1095,7 +1095,7 @@ svg {
 <div id="internal-metadata" class="document-information">
 <dl id="identifiers">
 <dt class="label-workgroup">Workgroup:</dt>
-<dd class="workgroup">OAUTH or JOSE?</dd>
+<dd class="workgroup">OAUTH or maybe JOSE?</dd>
 <dt class="label-internet-draft">Internet-Draft:</dt>
 <dd class="internet-draft">draft-campbell-accept-jwks-latest</dd>
 <dt class="label-published">Published:</dt>
@@ -1142,9 +1142,9 @@ cannot simply publish new PQC keys on their <code>jwks_uri</code> endpoints
 alongside existing classical keys without the risk of breaking existing clients
 that lack robust JWK Set processing.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
 <p id="section-abstract-2">This document describes a pragmatic, minimally invasive interim
-mechanism using the HTTP <code>Accept</code> request header field (with the
-<code>application/jwk-set+json</code> media type, or potentially a newly defined
-media type) as a temporal capability signal when retrieving a JWK Set.
+mechanism using the HTTP <code>Accept</code> request header field with
+a newly defined <code>application/jwks+json</code>media type as a temporal,
+but also reasonable long-term, capability signal when retrieving a JWK Set.
 This signal allows servers to selectively include newer key types in
 <code>jwks_uri</code> responses only for clients that indicate modern, fault-tolerant
 JWK Set processing, enabling incremental PQC key rollout in parallel with
