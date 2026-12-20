@@ -122,7 +122,7 @@ that lack robust JWK Set processing.
 
 This document describes a pragmatic, minimally invasive interim
 mechanism using the HTTP `Accept` request header field with
-a newly defined `application/jwks+json`media type as a temporal,
+a newly defined `application/jwks+json` media type as a temporal,
 but also reasonable long-term, capability signal when retrieving a JWK Set.
 This signal allows servers to selectively include newer key types in
 `jwks_uri` responses only for clients that indicate modern, fault-tolerant
