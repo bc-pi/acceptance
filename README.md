@@ -1,8 +1,8 @@
 <!-- regenerate: on (set to off if you edit this file) -->
 
-# TODO - Your title
+# Content Negotiation as a Transition Signal for HTTPS JSON Web Key Set (JWKS) Endpoints
 
-This is the working area for the individual Internet-Draft, "TODO - Your title".
+This is the working area for the individual Internet-Draft, "Content Negotiation as a Transition Signal for HTTPS JSON Web Key Set (JWKS) Endpoints".
 
 * [Editor's Copy](https://bc-pi.github.io/acceptance/#go.draft-campbell-accept-jwks.html)
 * [Datatracker Page](https://datatracker.ietf.org/doc/draft-campbell-accept-jwks)
