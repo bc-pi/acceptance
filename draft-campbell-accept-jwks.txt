@@ -6,7 +6,6 @@ OAUTH or JOSE?                                               B. Campbell
 Internet-Draft                                             Ping Identity
 Intended status: Informational                                 F. Skokan
 Expires: 23 June 2027                                          A. Barlow
-                                                                   Auth0
                                                               A. Parecki
                                                                     Okta
                                                         20 December 2026
@@ -623,13 +622,13 @@ Authors' Addresses
 
 
    Filip Skokan
-   Auth0
+   Okta
    Email: panva.ip@gmail.com
 
 
    Andy Barlow
-   Auth0
-   Email: andy.barlow@auth0.com
+   Okta
+   Email: andy.barlow@okta.com
 
 
    Aaron Parecki
