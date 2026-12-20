@@ -121,9 +121,9 @@ alongside existing classical keys without the risk of breaking existing clients
 that lack robust JWK Set processing.
 
 This document describes a pragmatic, minimally invasive interim
-mechanism using the HTTP `Accept` request header field (with the
-`application/jwk-set+json` media type, or potentially a newly defined
-media type) as a temporal capability signal when retrieving a JWK Set.
+mechanism using the HTTP `Accept` request header field with
+a newly defined `application/jwks+json`media type as a temporal,
+but also reasonable long-term, capability signal when retrieving a JWK Set.
 This signal allows servers to selectively include newer key types in
 `jwks_uri` responses only for clients that indicate modern, fault-tolerant
 JWK Set processing, enabling incremental PQC key rollout in parallel with
