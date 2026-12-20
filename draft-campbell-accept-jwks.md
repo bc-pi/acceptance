@@ -46,12 +46,12 @@ author:
     email: bcampbell@pingidentity.com
   -
     name: Filip Skokan
-    org: Auth0
+    org: Okta
     email: panva.ip@gmail.com
   -
     name: Andy Barlow
-    org: Auth0
-    email: andy.barlow@auth0.com
+    org: Okta
+    email: andy.barlow@okta.com
   -
     name: Aaron Parecki
     org: Okta
