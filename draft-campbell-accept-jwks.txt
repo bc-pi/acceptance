@@ -5,11 +5,11 @@
 OAUTH or JOSE?                                               B. Campbell
 Internet-Draft                                             Ping Identity
 Intended status: Informational                                 F. Skokan
-Expires: 22 June 2027                                          A. Barlow
+Expires: 23 June 2027                                          A. Barlow
                                                                    Auth0
                                                               A. Parecki
                                                                     Okta
-                                                        19 December 2026
+                                                        20 December 2026
 
 
  Content Negotiation as a Transition Signal for HTTPS JSON Web Key Set
@@ -78,7 +78,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 22 June 2027.
+   This Internet-Draft will expire on 23 June 2027.
 
 Copyright Notice
 
@@ -600,7 +600,20 @@ Table of Contents
 
 Acknowledgments
 
-   TODO acknowledge.
+   This document builds on discussions, library testing, conformance
+   work, and analysis across the IETF JOSE and OAuth Working Groups and
+   the OpenID Foundation regarding post-quantum transition readiness and
+   JWT and JWK Set interoperability.  The authors would like to thank
+   Akila Amarasinghe, Sahil Arora, Dirk Balfanz, John Bradley, Ralph
+   Bragg, Deb Cooley, Joe DeCock, Andrii Deinega, Breno de Medeiros, Pam
+   Dingle, James Elliott, Dick Hardt, Joseph Heenan, Ethan Heilman, Gail
+   Hodges, Michael B.  Jones, Egor Khaklin, Jamshid Khosravian, Frederik
+   Krogsdal Jacobsen, Jean-François ("Jeff") Lombardo, Neil Madden,
+   Christopher Patton, Karthik Rampalli, Yaroslav Rosomakho, Nat
+   Sakimura, Phil Schmieder, Laxmikant Sharma, Hirsch Singhal, Orie
+   Steele, Tejaswi Suresh, Scott "not Tomlinson" Tomilson, Nick Watson,
+   Bas Westerbaan, and likely others for their related work, insights,
+   inspiration, provocation, and feedback.
 
 Authors' Addresses
 
