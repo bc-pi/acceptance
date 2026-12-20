@@ -608,12 +608,12 @@ Acknowledgments
    Bragg, Deb Cooley, Joe DeCock, Andrii Deinega, Breno de Medeiros, Pam
    Dingle, James Elliott, Dick Hardt, Joseph Heenan, Ethan Heilman, Gail
    Hodges, Michael B.  Jones, Egor Khaklin, Jamshid Khosravian, Frederik
-   Krogsdal Jacobsen, Jean-François ("Jeff") Lombardo, Neil Madden,
-   Christopher Patton, Karthik Rampalli, Yaroslav Rosomakho, Nat
+   Krogsdal Jacobsen, Jean-François ("Jeff") Lombardo, Neil Madden, Dan
+   Moore, Christopher Patton, Karthik Rampalli, Yaroslav Rosomakho, Nat
    Sakimura, Phil Schmieder, Laxmikant Sharma, Hirsch Singhal, Orie
    Steele, Tejaswi Suresh, Scott "not Tomlinson" Tomilson, Nick Watson,
-   Bas Westerbaan, and likely others for their related work, insights,
-   inspiration, provocation, and feedback.
+   Bas Westerbaan, Brent Zundel, and likely others for their related
+   work, insights, inspiration, provocation, and feedback.
 
 Authors' Addresses
 
