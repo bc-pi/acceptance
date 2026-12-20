@@ -483,7 +483,7 @@ Published specification:
 : RFC XX_this_XX
 
 Applications that use this media type:
-: OAuth 2.0 and 2.1, OpenID Connect, and other applications using JSON Object
+: OAuth 2.0 and 2.1, OpenID Connect, SD-JWT VC, and other applications using JSON Object
 Signing and Encryption (JOSE) that retrieve or publish JSON Web Key
 Sets over HTTP.
 
