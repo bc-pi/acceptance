@@ -5,10 +5,12 @@
 OAUTH or maybe JOSE?                                         B. Campbell
 Internet-Draft                                             Ping Identity
 Intended status: Informational                                 F. Skokan
-Expires: 23 June 2027                                          A. Barlow
+Expires: 25 June 2027                                               Okta
+                                                               A. Barlow
+                                                                   Auth0
                                                               A. Parecki
                                                                     Okta
-                                                        20 December 2026
+                                                        22 December 2026
 
 
  Content Negotiation as a Transition Signal for HTTPS JSON Web Key Set
@@ -77,7 +79,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 23 June 2027.
+   This Internet-Draft will expire on 25 June 2027.
 
 Copyright Notice
 
@@ -627,7 +629,7 @@ Authors' Addresses
 
 
    Andy Barlow
-   Okta
+   Auth0
    Email: andy.barlow@okta.com
 
 
