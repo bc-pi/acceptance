@@ -50,7 +50,7 @@ author:
     email: panva.ip@gmail.com
   -
     name: Andy Barlow
-    org: Okta
+    org: Auth0
     email: andy.barlow@okta.com
   -
     name: Aaron Parecki
