@@ -5,12 +5,12 @@
 OAUTH or maybe JOSE?                                         B. Campbell
 Internet-Draft                                             Ping Identity
 Intended status: Informational                                 F. Skokan
-Expires: 25 June 2027                                               Okta
+Expires: 27 June 2027                                               Okta
                                                                A. Barlow
                                                                    Auth0
                                                               A. Parecki
                                                                     Okta
-                                                        22 December 2026
+                                                        24 December 2026
 
 
  Content Negotiation as a Transition Signal for HTTPS JSON Web Key Set
@@ -79,7 +79,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 25 June 2027.
+   This Internet-Draft will expire on 27 June 2027.
 
 Copyright Notice
 
@@ -116,6 +116,7 @@ Table of Contents
      8.1.  Normative References
      8.2.  Informative References
    Acknowledgments
+   Document History
    Authors' Addresses
 
 1.  Introduction
@@ -615,6 +616,14 @@ Acknowledgments
    Steele, Tejaswi Suresh, Scott "not Tomlinson" Tomilson, Nick Watson,
    Bas Westerbaan, Brent Zundel, and likely others for their related
    work, insights, inspiration, provocation, and feedback.
+
+Document History
+
+   -00 (of draft-campbell-accept-jwks)
+
+   *  Initial draft, including application/jwks+json media type
+      definition with resilient JWK Set processing rules and signaling
+      via HTTP Accept request header.
 
 Authors' Addresses
 
