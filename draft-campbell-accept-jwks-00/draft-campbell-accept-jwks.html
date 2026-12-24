@@ -1,0 +1,2019 @@
+<!DOCTYPE html>
+<html lang="en" class="Internet-Draft">
+<head>
+<meta charset="utf-8">
+<meta content="Common,Latin" name="scripts">
+<meta content="initial-scale=1.0" name="viewport">
+<title>Content Negotiation as a Transition Signal for HTTPS JSON Web Key Set (JWKS) Endpoints</title>
+<meta content="Brian Campbell" name="author">
+<meta content="Filip Skokan" name="author">
+<meta content="Andy Barlow" name="author">
+<meta content="Aaron Parecki" name="author">
+<meta content="
+       The transition toward Post-Quantum Cryptography (PQC) in JSON Object
+Signing and Encryption (JOSE), such as the introduction of the
+Algorithm Key Pair ( AKP ) key type for ML-DSA, has exposed widespread
+brittleness in deployed JSON Web Key Set (JWKS) consumers. Rather than
+ignoring unfamiliar keys, a significant number of deployed libraries
+and applications fail to parse or accept an entire JWK Set when any
+single key within it uses an unrecognized key type, curve, or
+algorithm. Consequently, Authorization Servers and OpenID Providers
+cannot simply publish new PQC keys on their  jwks_uri  endpoints
+alongside existing classical keys without the risk of breaking existing clients
+that lack robust JWK Set processing. 
+       This document describes a pragmatic, minimally invasive interim
+mechanism using the HTTP  Accept  request header field with
+a newly defined  application/jwks+json  media type as a temporal,
+but also reasonable long-term, capability signal when retrieving a JWK Set.
+This signal allows servers to selectively include newer key types in
+ jwks_uri  responses only for clients that indicate modern, fault-tolerant
+JWK Set processing, enabling incremental PQC key rollout in parallel with
+broader ecosystem repairs. This document also updates RFC7517 with stricter rules
+for ignoring unusable keys within a JWK Set. Operational
+guidance for multi-key publication, key rotation, and key selection are also provided. 
+    " name="description">
+<meta content="xml2rfc 3.35.0" name="generator">
+<meta content="JWK" name="keyword">
+<meta content="JWKS" name="keyword">
+<meta content="jwks_uri" name="keyword">
+<meta content="OAuth" name="keyword">
+<meta content="OpenID Connect" name="keyword">
+<meta content="OIDC" name="keyword">
+<meta content="PQC" name="keyword">
+<meta content="ML-DSA" name="keyword">
+<meta content="JOSE" name="keyword">
+<meta content="JWS" name="keyword">
+<meta content="JWT" name="keyword">
+<meta content="JWE" name="keyword">
+<meta content="AKP" name="keyword">
+<meta content="Content Negotiation" name="keyword">
+<meta content="Accept Header" name="keyword">
+<meta content="PQ" name="keyword">
+<meta content="PQT" name="keyword">
+<meta content="PQ/T" name="keyword">
+<meta content="CRQC" name="keyword">
+<meta content="post-quantum" name="keyword">
+<meta content="draft-campbell-accept-jwks-latest" name="ietf.draft">
+<!-- Generator version information:
+  xml2rfc 3.35.0
+    Python 3.14.10
+    ConfigArgParse 1.10.2
+    google-i18n-address 3.1.1
+    intervaltree 3.2.1
+    Jinja2 3.1.6
+    lxml 6.2.1
+    natsort 8.4.0
+    platformdirs 4.14.9
+    pycountry 24.6.1
+    PyYAML 6.0.4
+    requests 2.34.2
+    wcwidth 0.9.6
+-->
+<link href="draft-campbell-accept-jwks.xml" rel="alternate" type="application/rfc+xml">
+<link href="#copyright" rel="license">
+<style type="text/css">@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C88, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C88, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-cyrillic.woff2') format('woff2');
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Lora Bold'), local('Lora-Bold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-bold-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C88, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Lora Bold'), local('Lora-Bold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-bold-cyrillic.woff2') format('woff2');
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Lora Bold'), local('Lora-Bold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-bold-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Lora Bold'), local('Lora-Bold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-bold-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Lora Bold'), local('Lora-Bold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-bold-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: local('Lora SemiBold'), local('Lora-SemiBold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-semibold-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Oxygen Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Oxygen Mono'), local('OxygenMono-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/oxygenmono-regular-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Oxygen Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Oxygen Mono'), local('OxygenMono-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/oxygenmono-regular-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: italic;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-italic-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: italic;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-italic-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: italic;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-italic-greek.woff2') format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: italic;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-italic-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: italic;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-italic-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: normal;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-regular-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: normal;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-regular-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: normal;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-regular-greek.woff2') format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: normal;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-regular-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: normal;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-regular-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  color-scheme: light dark;
+  --background-color: #fff;
+  --text-color: #222;
+  --title-color: #191919;
+  --link-color: #2a6496;
+  --highlight-color: #f9f9f9;
+  --line-color: #eee;
+  --pilcrow-weak: #ddd;
+  --pilcrow-strong: #bbb;
+  --small-font-size: 14.5px;
+  --font-mono: 'Oxygen Mono', monospace;
+  --font-title: "Sofia Sans Semi Condensed", sans-serif;
+  scrollbar-color: #bbb #eee;
+}
+body {
+  max-width: 600px;
+  margin: 75px auto;
+  padding: 0 5px;
+  color: var(--text-color);
+  background-color: var(--background-color);
+  font: 16px/22px "Lora", serif;
+  scroll-behavior: smooth;
+}
+
+.ears {
+  display: none;
+}
+
+/* headings */
+section {
+  clear: both;
+}
+.section-number {
+  padding-right: 0.5em;
+}
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-title);
+  font-weight: 680;
+  margin: 0.8em 0 0.3em;
+  font-size-adjust: 0.5;
+  color: var(--title-color);
+}
+h1 {
+  &#title {
+    font-size: 32px;
+    line-height: 40px;
+    clear: both;
+    margin: 1.5em 0 0.2em;
+  }
+  &#rfcnum {
+    margin: 1.5em 0 0.2em;
+    & + h1#title {
+      margin: 0.2em 0;
+    }
+  }
+}
+
+h1, h2, h3 {
+  font-size: 22px;
+  line-height: 27px;
+}
+h4, h5, h6 {
+  font-size: 20px;
+  line-height: 24px;
+}
+
+/* general structure */
+.author {
+  padding-bottom: 0.3em;
+  vertical-align: top;
+}
+#abstract+p {
+  font-size: 18px;
+  line-height: 24px;
+  & code, & samp, & tt {
+    font-size: 16px;
+    line-height: 0;
+  }
+}
+
+p {
+  padding: 0;
+  margin: 0.5em 0;
+  text-align: left;
+}
+div {
+  margin: 0;
+}
+.alignRight {
+  margin: 1em 0;
+  &.art-text {
+    background-color: var(--highlight-color);
+    border: 1px solid var(--line-color);
+    border-radius: 3px;
+    padding: 0.5em 1em 0;
+    margin-bottom: 0.5em;
+    & pre {
+      padding: 0;
+      width: auto;
+    }
+  }
+  & > *:first-child {
+    border: none;
+    margin: 0;
+    float: right;
+    clear: both;
+  }
+  & > *:nth-child(2) {
+    clear: both;
+    display: block;
+    border: none;
+  }
+}
+svg {
+  display: block;
+  /* font-family isn't space-separated, but =~ will have to do */
+  &[font-family~="monospace" i], & [font-family~="monospace" i] {
+    font-family: var(--font-mono);
+  }
+}
+.alignCenter {
+  margin: 1em 0;
+  &.art-text {
+    background-color: var(--highlight-color);
+    border: 1px solid var(--line-color);
+    border-radius: 3px;
+    padding: 0.5em 1em 0;
+    margin-bottom: 0.5em;
+    & pre {
+      padding: 0;
+      width: auto;
+    }
+  }
+  & > *:first-child {
+    border: none;
+    /* this isn't optimal, but it's an existence proof.  PrinceXML doesn't
+       support flexbox yet.
+    */
+    display: table;
+    margin: 0 auto;
+  }
+}
+
+/* lists */
+ol, ul {
+  padding: 0;
+  margin: 0 0 0.5em 2em;
+  & :is(ol, ul) {
+    margin-left: 1em;
+  }
+}
+li {
+  margin: 0 0 0.25em 0;
+}
+ul.empty, .ulEmpty {
+  list-style-type: none;
+  & li {
+    margin-top: 0.5em;
+  }
+}
+:is(ul, ol).compact, .ulCompact, .olCompact {
+  margin: 0 0 0 2em;
+  & li {
+    margin: 0;
+    & :first-child { margin-top: 0; }
+    & :last-child { margin-bottom: 0; }
+  }
+}
+
+/* definition lists */
+dl {
+  clear: left;
+  --indent: 3ch;
+  /* --indent: attr(indent ch); not supported in any browser, but we can dream */
+  &.olPercent {
+    --indent: 5ch;
+    & > dt {
+      min-width: calc(var(--indent) - 2ch);
+      float: none;
+    }
+  }
+
+  dl > dd > & {
+    margin-top: 0.5em;
+    margin-bottom: 0;
+  }
+
+  &:not(.dlNewline) > dt {
+    float: left;
+    margin-right: 2ch;
+    min-width: 8ch;
+  }
+  & > dd {
+    margin-bottom: .8em;
+    margin-left: var(--indent) !important; /* stupid element overrides */
+    min-height: 2ex;
+  }
+}
+:is(dl.compact, .dlCompact) > dd {
+  margin-bottom: 0;
+  & > :is(:first-child, .break:first-child + *) {
+    margin-top: 0;
+  }
+  & > :is(:last-child) {
+    margin-bottom: 0;
+  }
+}
+:is(dd, span).break {
+  display: none;
+}
+
+/* links */
+a {
+  text-decoration: none;
+  &[href] {
+    color: var(--link-color);
+    &:hover { text-decoration: underline; }
+    &.selfRef {
+      color: var(--text-color);
+      &:hover {
+        text-decoration: none;
+        background-color: var(--highlight-color);
+      }
+    }
+  }
+}
+.iref + a[href].internal {
+  color: var(--text-color);
+}
+a.xref:is(.cite, .auto), :is(#status-of-memo, #copyright) a {
+  white-space: nowrap;
+}
+
+/* Figures */
+tt, code, pre {
+  background-color: var(--highlight-color);
+  font: 14px/22px var(--font-mono);
+}
+tt, code {
+  /* changing the font for inline elements leads to different ascender
+     and descender heights; as we want to retain baseline alignment,
+     remove leading to avoid altering the final height of lines
+     note: this fails if these blocks take an entire line,
+     a different solution would be great */
+  line-height: 0;
+}
+:is(h1, h2, h3, h4, h5, h6) :is(tt, code) {
+  font-size: 84%;
+}
+pre {
+  border: 1px solid var(--line-color);
+  font-size: 13.5px;
+  line-height: 16px;
+  letter-spacing: -0.2px;
+  margin: 5px;
+  padding: 5px;
+}
+img {
+  max-width: 100%;
+}
+figure {
+  margin: 0.5em 0;
+  padding: 0;
+  & blockquote {
+    margin: 0.8em 0.4em 0.4em;
+  }
+}
+figcaption, caption {
+  font-style: italic;
+  margin: 0.5em 1.5em;
+  text-align: left;
+  caption-side: bottom;
+}
+@media screen {
+  /* Auto-collapse boilerplate. */
+  :is(#status-of-memo, #copyright) {
+    & p {
+      margin: -2px 0;
+      max-height: 0;
+      transition: max-height 2s ease, margin 0.5s ease 0.5s;
+      overflow: hidden;
+    }
+    &:hover p,
+    & h2:target ~ p {
+      margin: 0.5em 0;
+      max-height: 500px;
+      overflow: auto;
+    }
+  }
+  pre, svg {
+    display: inline-block;
+    /* In the horizontal direction, sometimes people make over-sized figures.
+       Scrollbars for those is therefore necessary: auto adds them as necessary..
+       In the vertical direction, the line-height can combine with the font
+       asender/descender height to produce scrollbars: hidden avoids that. */
+    overflow: auto hidden;
+  }
+  pre {
+    max-width: 100%;
+    width: calc(100% - 22px - 1em);
+  }
+  svg {
+    max-width: calc(100% - 22px - 1em);
+  }
+  figure pre {
+    display: block;
+    width: calc(100% - 25px);
+  }
+  :is(pre, svg) + .pilcrow {
+    display: inline-block;
+    vertical-align: text-bottom;
+    padding-bottom: 8px;
+  }
+}
+
+/* aside, blockquote */
+aside, blockquote {
+  margin-left: 0;
+  padding: 0 2em;
+  font-style: italic;
+}
+blockquote {
+  margin: 1em 0;
+  border-left: 2px var(--pilcrow-strong) solid;
+}
+cite {
+  display: block;
+  text-align: right;
+  font-style: italic;
+}
+
+/* tables */
+table {
+  width: auto;
+  max-width: 100%;
+  margin: 0 0 1em;
+  border-collapse: collapse;
+  &.right { margin-left: auto; }
+  &.center { margin-left: auto; margin-right: auto; }
+  &.left { margin-right: auto; }
+  & .text-left { text-align: left; }
+  & .text-center { text-align: center; }
+  & .text-right { text-align: right; }
+  & caption {
+    margin: 0;
+    padding: 3px 0 3px 1em;
+  }
+  & p { margin: 0; }
+}
+
+thead, tbody {
+  border: 1px solid var(--line-color);
+}
+th, td {
+  text-align: left;
+  vertical-align: top;
+  padding: 5px 10px;
+}
+th {
+  background-color: var(--line-color);
+}
+:is(tr:nth-child(2n), thead+tbody > tr:nth-child(2n+1)) > td {
+  background-color: var(--background-color);
+}
+:is(tr:nth-child(2n+1), thead+tbody > tr:nth-child(2n)) > td {
+  background-color: var(--highlight-color);
+}
+
+/* pilcrow */
+a.pilcrow {
+  margin-left: 3px;
+  opacity: 0.2;
+  user-select: none;
+  &[href] {
+    color: var(--pilcrow-weak);
+    &:hover { text-decoration: none; }
+  }
+  @media not print {
+    :hover > &, &:focus {
+      opacity: 1;
+    }
+    &[href]:hover {
+      color: var(--pilcrow-strong);
+      background-color: transparent;
+    }
+  }
+  @media print {
+    display: none;
+  }
+}
+
+/* misc */
+hr {
+  border: 0;
+  border-top: 1px solid var(--line-color);
+}
+.bcp14 {
+  font-variant: small-caps;
+  font-weight: 600;
+  font-size: var(--small-font-size);
+}
+.role {
+  font-variant: all-small-caps;
+}
+sub, sup {
+  line-height: 1;
+  font-size: 80%;
+}
+
+/* info block */
+#identifiers {
+  margin: 0;
+  font-size: var(--small-font-size);
+  line-height: 18px;
+  --identifier-width: 15ch;
+  & dt {
+    width: var(--identifier-width);
+    min-width: var(--identifier-width);
+    clear: left;
+    float: left;
+    text-align: right;
+    margin-right: 1ch;
+  }
+  & dd {
+    margin: 0;
+    margin-left: calc(1em + var(--identifier-width)) !important;
+    min-width: 5em;
+  }
+  & .authors {
+    & .author {
+      display: inline-block;
+      margin-right: 1.5em;
+    }
+    & .org {
+      font-style: italic;
+    }
+  }
+}
+
+/* The prepared/rendered info at the very bottom of the page */
+.docInfo {
+  color: #999;
+  font-size: 0.9em;
+  font-style: italic;
+  margin-top: 2em;
+  & .prepared {
+    float: right;
+  }
+}
+
+/* table of contents */
+#toc {
+  padding: 0.75em 0 2em 0;
+  margin-bottom: 1em;
+
+  & nav {
+    & ul {
+      margin: 0 0.5em 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    & li {
+      line-height: 1.3em;
+      margin: 2px 0;
+      padding-left: 1.2em;
+      text-indent: -1.2em;
+    }
+  }
+  & a.xref {
+    white-space: normal;
+  }
+}
+
+.references {
+  & > dt {
+    text-align: right;
+    font-weight: bold;
+    min-width: 10ch;
+    margin-right: 1.5ch;
+    &:target::before {
+      content: "⇒";
+      margin: 0 10px 0 -25px;
+    }
+  }
+  & > dd {
+    margin-left: 12ch !important;
+    overflow: visible;
+    & .refInstance {
+      margin-bottom: 0.8em;
+    }
+    & .ascii {
+      margin-bottom: 0.25em;
+    }
+  }
+}
+
+#rfc\.index\.index + ul {
+  margin-left: 0;
+}
+
+/* authors */
+address.vcard {
+  font-style: normal;
+  max-width: 20em;
+  margin: 1em auto 1em 0;
+
+  & .nameRole {
+    font-weight: 700;
+    margin-left: 0;
+  }
+  & .label {
+    margin: 0.5em 0;
+  }
+  & .type {
+    display: none;
+  }
+  & .alternative-contact {
+    margin: 0.5em 0 0.25em 0;
+  }
+  & .non-ascii {
+    margin: 0 0 0 2em;
+  }
+  & div.left {
+    text-align: left;
+  }
+  & div.right {
+    text-align: right;
+  }
+}
+
+hr.addr {
+  border-top: 1px dashed;
+  margin: 0;
+  color: #ddd;
+  max-width: calc(100% - 16px);
+}
+@media (min-width: 500px) {
+  #authors-addresses {
+    & > section {
+      column-count: 2;
+      column-gap: 20px;
+    }
+    & > section > h2 {
+      column-span: all;
+    }
+    /* hack for break-inside: avoid-column */
+    & address {
+      display: inline-block;
+      break-inside: avoid-column;
+    }
+  }
+}
+
+/* Comments */
+.rfcEditorRemove {
+  & p:first-of-type {
+    font-style: italic;
+  }
+}
+.cref {
+  background-color: rgba(249, 232, 105, 0.3);
+  padding: 2px 4px;
+}
+.crefSource {
+  font-style: italic;
+}
+
+@media screen {
+  #toc {
+    & nav {
+      font-family: var(--font-title);
+      font-weight: 360;
+      & > ul { margin-bottom: 2em; }
+      & ul {
+        margin: 0 0 0 4px;
+        & :is(p, li) {
+          margin: 2px 0;
+        }
+      }
+    }
+    & a.toplink {
+      float: right;
+    }
+  }
+}
+@media not screen {
+  #toc a.toplink {
+    display: none;
+  }
+}
+
+
+/* TOC layout for smaller screens */
+@media screen and (max-width: 929px) {
+  #toc {
+    position: fixed;
+    z-index: 2;
+    top: 0;
+    right: 0;
+    padding: 1px 0 0 0;
+    margin: 0;
+    border-bottom: 1px solid #ccc;
+    opacity: 0.6;
+    & h2 {
+      margin: 0;
+      padding: 2px 0 2px 6px;
+      padding-right: 1em;
+      font-size: 18px;
+      line-height: 24px;
+      min-width: 190px;
+      text-align: right;
+      background-color: #444;
+      color: white;
+      cursor: pointer;
+      &::before { /* css hamburger */
+        float: right;
+        position: relative;
+        width: 1em;
+        height: 1px;
+        left: -164px;
+        margin: 8px 0 0 0;
+        background: white none repeat scroll 0 0;
+        box-shadow: 0 4px 0 0 white, 0 8px 0 0 white;
+        content: "";
+      }
+    }
+    & nav {
+      display: none;
+      background-color: var(--background-color);
+      padding: 0.5em 1em 1em;
+      overflow: auto;
+      overscroll-behavior: contain;
+      height: calc(100vh - 48px);
+      border-left: 1px solid #ddd;
+    }
+    &.active {
+      opacity: 1;
+      & nav { display: block; }
+    }
+    /* Make the collapsed ToC header render white on gray also when it's a link */
+    & h2 a,
+    & h2 a:is(:link, :focus, :hover),
+    & a.toplink,
+    & a.toplink:hover {
+      color: white;
+      background-color: #444;
+      text-decoration: none;
+    }
+    & a.toplink {
+      margin: 2px 0.5em 0;
+    }
+  }
+}
+
+/* TOC layout for wide screens */
+@media screen and (min-width: 930px) {
+  body {
+    padding-right: 360px;
+    padding-right: calc(min(180px + 20%, 500px));
+  }
+  #toc {
+    position: fixed;
+    bottom: 0;
+    right: 0;
+    right: calc(50vw - 480px);
+    width: 312px;
+    margin: 0;
+    padding: 0;
+    z-index: 1;
+    & h2 {
+      margin: 0;
+      padding: 0.25em 1em 1em 0;
+    }
+    & nav {
+      display: block;
+      height: calc(90vh - 84px);
+      bottom: 0;
+      padding: 0.5em 0 2em;
+      overflow: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+    }
+    & a.toplink {
+      margin: 8px 0.5em 0;
+    }
+  }
+  img { /* future proofing */
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+/* pagination */
+@media print {
+  body {
+    width: 100%;
+  }
+  p {
+    orphans: 3;
+    widows: 3;
+  }
+  #n-copyright-notice {
+    border-bottom: none;
+  }
+  #toc {
+    page-break-before: always;
+    border-top: none;
+    padding-top: 0;
+  }
+  #n-introduction {
+    page-break-before: always;
+  }
+  figure, pre, .vcard {
+    page-break-inside: avoid;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    page-break-after: avoid;
+  }
+  :is(h2, h3, h4, h5, h6)+*, dd {
+    page-break-before: avoid;
+  }
+  pre {
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    font-size: 10pt;
+  }
+  table {
+    border: 1px solid #ddd;
+  }
+  td {
+    border-top: 1px solid #ddd;
+  }
+}
+
+@page :first {
+  padding-top: 0;
+  @top-left {
+    content: normal;
+    border: none;
+  }
+  @top-center {
+    content: normal;
+    border: none;
+  }
+  @top-right {
+    content: normal;
+    border: none;
+  }
+}
+
+@page {
+  size: A4;
+  margin-bottom: 45mm;
+  padding-top: 20px;
+}
+
+/* Dark mode. */
+@media (prefers-color-scheme: dark) {
+:root {
+  --background-color: #121212;
+  --text-color: #f0f0f0;
+  --title-color: #fff;
+  --link-color: #4da4f0;
+  --highlight-color: #282828;
+  --line-color: #444;
+  --pilcrow-weak: #444;
+  --pilcrow-strong: #666;
+  scrollbar-color: #777 #333;
+}
+}
+
+/* SVG Trick: a prefix match works because only black and white are allowed */
+svg {
+  & :is([stroke="black"], [stroke^="#000"]) {
+    stroke: var(--text-color);
+  }
+  & :is([stroke="white"], [stroke^="#fff"]) {
+    stroke: var(--background-color);
+  }
+  & :is([fill="black"], [fill^="#000"], :not([fill], [fill] *)) {
+    fill: var(--text-color);
+  }
+  & :is([fill="white"], [fill^="#fff"]) {
+    fill: var(--background-color);
+  }
+}
+</style>
+
+</head>
+<body class="xml2rfc">
+<table class="ears">
+<thead><tr>
+<td class="left">Internet-Draft</td>
+<td class="center">CNTS for HTTPS JWKS URIS</td>
+<td class="right">December 2026</td>
+</tr></thead>
+<tfoot><tr>
+<td class="left">Campbell, et al.</td>
+<td class="center">Expires 27 June 2027</td>
+<td class="right">[Page]</td>
+</tr></tfoot>
+</table>
+<div id="external-metadata" class="document-information"></div>
+<div id="internal-metadata" class="document-information">
+<dl id="identifiers">
+<dt class="label-workgroup">Workgroup:</dt>
+<dd class="workgroup">OAUTH or maybe JOSE?</dd>
+<dt class="label-internet-draft">Internet-Draft:</dt>
+<dd class="internet-draft">draft-campbell-accept-jwks-latest</dd>
+<dt class="label-published">Published:</dt>
+<dd class="published">
+<time datetime="2026-12-24" class="published">24 December 2026</time>
+    </dd>
+<dt class="label-intended-status">Intended Status:</dt>
+<dd class="intended-status">Informational</dd>
+<dt class="label-expires">Expires:</dt>
+<dd class="expires"><time datetime="2027-06-27">27 June 2027</time></dd>
+<dt class="label-authors">Authors:</dt>
+<dd class="authors">
+<div class="author">
+      <div class="author-name">B. Campbell</div>
+<div class="org">Ping Identity</div>
+</div>
+<div class="author">
+      <div class="author-name">F. Skokan</div>
+<div class="org">Okta</div>
+</div>
+<div class="author">
+      <div class="author-name">A. Barlow</div>
+<div class="org">Auth0</div>
+</div>
+<div class="author">
+      <div class="author-name">A. Parecki</div>
+<div class="org">Okta</div>
+</div>
+</dd>
+</dl>
+</div>
+<h1 id="title">Content Negotiation as a Transition Signal for HTTPS JSON Web Key Set (JWKS) Endpoints</h1>
+<section id="section-abstract">
+      <h2 id="abstract"><a href="#abstract" class="selfRef">Abstract</a></h2>
+<p id="section-abstract-1">The transition toward Post-Quantum Cryptography (PQC) in JSON Object
+Signing and Encryption (JOSE), such as the introduction of the
+Algorithm Key Pair (<code>AKP</code>) key type for ML-DSA, has exposed widespread
+brittleness in deployed JSON Web Key Set (JWKS) consumers. Rather than
+ignoring unfamiliar keys, a significant number of deployed libraries
+and applications fail to parse or accept an entire JWK Set when any
+single key within it uses an unrecognized key type, curve, or
+algorithm. Consequently, Authorization Servers and OpenID Providers
+cannot simply publish new PQC keys on their <code>jwks_uri</code> endpoints
+alongside existing classical keys without the risk of breaking existing clients
+that lack robust JWK Set processing.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
+<p id="section-abstract-2">This document describes a pragmatic, minimally invasive interim
+mechanism using the HTTP <code>Accept</code> request header field with
+a newly defined <code>application/jwks+json</code> media type as a temporal,
+but also reasonable long-term, capability signal when retrieving a JWK Set.
+This signal allows servers to selectively include newer key types in
+<code>jwks_uri</code> responses only for clients that indicate modern, fault-tolerant
+JWK Set processing, enabling incremental PQC key rollout in parallel with
+broader ecosystem repairs. This document also updates RFC7517 with stricter rules
+for ignoring unusable keys within a JWK Set. Operational
+guidance for multi-key publication, key rotation, and key selection are also provided.<a href="#section-abstract-2" class="pilcrow">¶</a></p>
+</section>
+<section class="note rfcEditorRemove" id="section-note.1">
+      <h2 id="name-about-this-document">
+<a href="#name-about-this-document" class="section-name selfRef">About This Document</a>
+      </h2>
+<p id="section-note.1-1">This note is to be removed before publishing as an RFC.<a href="#section-note.1-1" class="pilcrow">¶</a></p>
+<p id="section-note.1-2">
+        The latest revision of this draft can be found at <span><a href="https://bc-pi.github.io/acceptance/draft-campbell-accept-jwks.html">https://bc-pi.github.io/acceptance/draft-campbell-accept-jwks.html</a></span>.
+        Status information for this document may be found at <span><a href="https://datatracker.ietf.org/doc/draft-campbell-accept-jwks/">https://datatracker.ietf.org/doc/draft-campbell-accept-jwks/</a></span>.<a href="#section-note.1-2" class="pilcrow">¶</a></p>
+<p id="section-note.1-3">Source for this draft and an issue tracker can be found at
+        <span><a href="https://github.com/bc-pi/acceptance">https://github.com/bc-pi/acceptance</a></span>.<a href="#section-note.1-3" class="pilcrow">¶</a></p>
+</section>
+<section class="note" id="section-note.2">
+      <h2 id="name-note-to-readers">
+<a href="#name-note-to-readers" class="section-name selfRef">Note to Readers</a>
+      </h2>
+<p id="section-note.2-1">This draft is intended to stimulate discussion in the OAuth and JOSE
+communities around practical, low-friction deployment paths for PQC
+keys on <code>jwks_uri</code> endpoints without introducing permanent protocol
+bloat. Feedback on empirical <code>Accept</code> header behavior observed at large
+Authorization Servers and OpenID Providers is particularly welcome.<a href="#section-note.2-1" class="pilcrow">¶</a></p>
+</section>
+<div id="status-of-memo">
+<section id="section-boilerplate.1">
+        <h2 id="name-status-of-this-memo">
+<a href="#name-status-of-this-memo" class="section-name selfRef">Status of This Memo</a>
+        </h2>
+<p id="section-boilerplate.1-1">
+        This Internet-Draft is submitted in full conformance with the
+        provisions of BCP 78 and BCP 79.<a href="#section-boilerplate.1-1" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-2">
+        Internet-Drafts are working documents of the Internet Engineering Task
+        Force (IETF). Note that other groups may also distribute working
+        documents as Internet-Drafts. The list of current Internet-Drafts is
+        at <span><a href="https://datatracker.ietf.org/drafts/current/">https://datatracker.ietf.org/drafts/current/</a></span>.<a href="#section-boilerplate.1-2" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-3">
+        Internet-Drafts are draft documents valid for a maximum of six months
+        and may be updated, replaced, or obsoleted by other documents at any
+        time. It is inappropriate to use Internet-Drafts as reference
+        material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-4">
+        This Internet-Draft will expire on 27 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="copyright">
+<section id="section-boilerplate.2">
+        <h2 id="name-copyright-notice">
+<a href="#name-copyright-notice" class="section-name selfRef">Copyright Notice</a>
+        </h2>
+<p id="section-boilerplate.2-1">
+            Copyright (c) 2026 IETF Trust and the persons identified as the
+            document authors. All rights reserved.<a href="#section-boilerplate.2-1" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.2-2">
+            This document is subject to BCP 78 and the IETF Trust's Legal
+            Provisions Relating to IETF Documents
+            (<span><a href="https://trustee.ietf.org/license-info">https://trustee.ietf.org/license-info</a></span>) in effect on the date of
+            publication of this document. Please review these documents
+            carefully, as they describe your rights and restrictions with
+            respect to this document. Code Components extracted from this
+            document must include Revised BSD License text as described in
+            Section 4.e of the Trust Legal Provisions and are provided without
+            warranty as described in the Revised BSD License.<a href="#section-boilerplate.2-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="toc">
+<section id="section-toc.1">
+        <a href="#" onclick="scroll(0,0)" class="toplink">▲</a><h2 id="name-table-of-contents">
+<a href="#name-table-of-contents" class="section-name selfRef">Table of Contents</a>
+        </h2>
+<nav class="toc"><ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1">
+            <p id="section-toc.1-1.1.1" class="keepWithNext"><a href="#section-1" class="auto internal xref">1</a>.  <a href="#name-introduction" class="internal xref">Introduction</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1.2.1">
+                <p id="section-toc.1-1.1.2.1.1" class="keepWithNext"><a href="#section-1.1" class="auto internal xref">1.1</a>.  <a href="#name-avoiding-invasive-crypto-ag" class="internal xref">Avoiding Invasive "Crypto Agility" Extensions</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1.2.2">
+                <p id="section-toc.1-1.1.2.2.1" class="keepWithNext"><a href="#section-1.2" class="auto internal xref">1.2</a>.  <a href="#name-the-http-accept-header-as-a" class="internal xref">The HTTP Accept Header as a Temporal Signal</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2">
+            <p id="section-toc.1-1.2.1"><a href="#section-2" class="auto internal xref">2</a>.  <a href="#name-conventions-and-definitions" class="internal xref">Conventions and Definitions</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3">
+            <p id="section-toc.1-1.3.1"><a href="#section-3" class="auto internal xref">3</a>.  <a href="#name-signaling-resilient-process" class="internal xref">Signaling Resilient Processing</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.1">
+                <p id="section-toc.1-1.3.2.1.1"><a href="#section-3.1" class="auto internal xref">3.1</a>.  <a href="#name-the-application-jwksjson-me" class="internal xref">The <code>application/jwks+json</code> Media Type</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.2">
+                <p id="section-toc.1-1.3.2.2.1"><a href="#section-3.2" class="auto internal xref">3.2</a>.  <a href="#name-consumer-behavior" class="internal xref">Consumer Behavior</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.3">
+                <p id="section-toc.1-1.3.2.3.1"><a href="#section-3.3" class="auto internal xref">3.3</a>.  <a href="#name-producer-filtering-and-cach" class="internal xref">Producer Filtering and Caching Behavior</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4">
+            <p id="section-toc.1-1.4.1"><a href="#section-4" class="auto internal xref">4</a>.  <a href="#name-resilient-jwk-set-processin" class="internal xref">Resilient JWK Set Processing</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5">
+            <p id="section-toc.1-1.5.1"><a href="#section-5" class="auto internal xref">5</a>.  <a href="#name-key-publication-rotation-an" class="internal xref">Key Publication, Rotation, and Selection</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.1">
+                <p id="section-toc.1-1.5.2.1.1"><a href="#section-5.1" class="auto internal xref">5.1</a>.  <a href="#name-multi-key-publication-and-r" class="internal xref">Multi-Key Publication and Rollover</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.2">
+                <p id="section-toc.1-1.5.2.2.1"><a href="#section-5.2" class="auto internal xref">5.2</a>.  <a href="#name-key-selection-and-duplicate" class="internal xref">Key Selection and Duplicate <code>"kid"</code> Handling</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6">
+            <p id="section-toc.1-1.6.1"><a href="#section-6" class="auto internal xref">6</a>.  <a href="#name-security-considerations" class="internal xref">Security Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7">
+            <p id="section-toc.1-1.7.1"><a href="#section-7" class="auto internal xref">7</a>.  <a href="#name-iana-considerations" class="internal xref">IANA Considerations</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.1">
+                <p id="section-toc.1-1.7.2.1.1"><a href="#section-7.1" class="auto internal xref">7.1</a>.  <a href="#name-media-type-registration" class="internal xref">Media Type Registration</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8">
+            <p id="section-toc.1-1.8.1"><a href="#section-8" class="auto internal xref">8</a>.  <a href="#name-references" class="internal xref">References</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8.2.1">
+                <p id="section-toc.1-1.8.2.1.1"><a href="#section-8.1" class="auto internal xref">8.1</a>.  <a href="#name-normative-references" class="internal xref">Normative References</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8.2.2">
+                <p id="section-toc.1-1.8.2.2.1"><a href="#section-8.2" class="auto internal xref">8.2</a>.  <a href="#name-informative-references" class="internal xref">Informative References</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9">
+            <p id="section-toc.1-1.9.1"><a href="#appendix-A" class="auto internal xref"></a><a href="#name-acknowledgments" class="internal xref">Acknowledgments</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10">
+            <p id="section-toc.1-1.10.1"><a href="#appendix-B" class="auto internal xref"></a><a href="#name-document-history" class="internal xref">Document History</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11">
+            <p id="section-toc.1-1.11.1"><a href="#appendix-C" class="auto internal xref"></a><a href="#name-authors-addresses" class="internal xref">Authors' Addresses</a></p>
+</li>
+        </ul>
+</nav>
+</section>
+</div>
+<div id="intro">
+<section id="section-1">
+      <h2 id="name-introduction">
+<a href="#section-1" class="section-number selfRef">1. </a><a href="#name-introduction" class="section-name selfRef">Introduction</a>
+      </h2>
+<p id="section-1-1">In OAuth 2.0 Authorization Server Metadata <span>[<a href="#RFC8414" class="cite xref">RFC8414</a>]</span>
+and OpenID Connect Discovery <span>[<a href="#OpenID.Discovery" class="cite xref">OpenID.Discovery</a>]</span>, an
+Authorization Server (AS) or OpenID Provider (OP) publishes its public
+keys as a JSON Web Key (JWK) Set <span>[<a href="#RFC7517" class="cite xref">RFC7517</a>]</span> at a URL advertised via
+the <code>jwks_uri</code> metadata parameter. By design, a JWK Set is a collection
+of keys: it routinely holds multiple keys simultaneously to support
+graceful key rollover, multiple cryptographic uses (signing and
+encryption), and multiple algorithms concurrently.<a href="#section-1-1" class="pilcrow">¶</a></p>
+<p id="section-1-2">Implicit in that design is the expectation that a consumer retrieving a
+JWK Set will examine the keys in the set to find one suitable for the
+specific cryptographic operation at hand, such as verifying a JSON Web
+Signature (JWS) <span>[<a href="#RFC7515" class="cite xref">RFC7515</a>]</span>, and ignore keys in the set that are not
+understood or unneeded. <span><a href="https://rfc-editor.org/rfc/rfc7517#section-5" class="relref">Section 5</a> of [<a href="#RFC7517" class="cite xref">RFC7517</a>]</span> explicitly recommends
+that JWKS consumers ignore JWKs within a JWK Set that use "kty"
+(key type) values that are not understood, that are missing
+required members, or for which values are out of the supported
+ranges.<a href="#section-1-2" class="pilcrow">¶</a></p>
+<p id="section-1-3">Unfortunately, real-world implementation practice has frequently fallen
+short of that expectation. Early testing and evaluation of
+ML-DSA for JOSE <span>[<a href="#RFC9964" class="cite xref">RFC9964</a>]</span>, which introduces the new <code>AKP</code> (Algorithm
+Key Pair) <code>"kty"</code> value, revealed that some widely deployed JOSE and
+OpenID Connect client libraries will reject an entire JWK Set, if <em>any</em> key in the
+<code>"keys"</code> array contains an unknown <code>"kty"</code>, <code>"crv"</code>, or <code>"alg"</code> value.
+When an AS or OP adds a single <code>AKP</code> key to its <code>jwks_uri</code> document,
+such clients immediately fail completely, even when every token issued
+to those clients continues to be signed with more widely used classical
+algorithm like <code>RS256</code> or <code>ES256</code>.<a href="#section-1-3" class="pilcrow">¶</a></p>
+<p id="section-1-4">Fixing those libraries and getting updated versions deployed across the
+ecosystem is necessary work, and efforts to do so are underway. However,
+software upgrade cycles across can be long and unpredictable.
+Without an interim mitigation, an AS/OP is
+effectively stymied by its most brittle client: it cannot publish
+PQC verification keys on its standard <code>jwks_uri</code> for <em>capable</em> clients
+until virtually <em>all</em> brittle legacy clients have been patched.<a href="#section-1-4" class="pilcrow">¶</a></p>
+<div id="avoiding-invasive-crypto-agility-extensions">
+<section id="section-1.1">
+        <h3 id="name-avoiding-invasive-crypto-ag">
+<a href="#section-1.1" class="section-number selfRef">1.1. </a><a href="#name-avoiding-invasive-crypto-ag" class="section-name selfRef">Avoiding Invasive "Crypto Agility" Extensions</a>
+        </h3>
+<p id="section-1.1-1">In response to this deployment obstacle, several proposals have emerged
+that introduce new protocol parameters or endpoints.
+While well-intentioned, these approaches carry the
+substantial drawback of introducing permanent new protocol surface area
+to work around what is
+fundamentally a transient issue in JWK Set processing.<a href="#section-1.1-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="the-http-accept-header-as-a-temporal-signal">
+<section id="section-1.2">
+        <h3 id="name-the-http-accept-header-as-a">
+<a href="#section-1.2" class="section-number selfRef">1.2. </a><a href="#name-the-http-accept-header-as-a" class="section-name selfRef">The HTTP Accept Header as a Temporal Signal</a>
+        </h3>
+<p id="section-1.2-1">HTTP content negotiation via the <code>Accept</code> request header field
+<span><a href="https://rfc-editor.org/rfc/rfc9110#section-12.5.1" class="relref">Section 12.5.1</a> of [<a href="#RFC9110" class="cite xref">RFC9110</a>]</span> offers a way to signal robust JWK
+Set processing directly on <code>jwks_uri</code> requests without altering OAuth
+message flows or plumbing a new endpoint (such as an alternate keys URI)
+through discovery metadata, client registration schemas, configuration
+stores, administrative user interfaces, and runtime code across every
+context where <code>jwks_uri</code> is already used.<a href="#section-1.2-1" class="pilcrow">¶</a></p>
+<p id="section-1.2-2">One potentially natural candidate for that signal is the
+<code>application/jwk-set+json</code> media type defined by
+<span><a href="https://rfc-editor.org/rfc/rfc7517#section-8.5.1" class="relref">Section 8.5.1</a> of [<a href="#RFC7517" class="cite xref">RFC7517</a>]</span>, since legacy HTTP clients and older JOSE
+libraries typically send <code>Accept: */*</code>, <code>Accept: application/json</code>, or
+no <code>Accept</code> header field at all. However, surveys of deployed open-source
+implementations show that relying on <code>application/jwk-set+json</code> alone is
+not sufficiently free of ambiguity at scale:<a href="#section-1.2-2" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-1.2-3.1">
+            <p id="section-1.2-3.1.1">Several widely used JOSE libraries that crash on unknown key types do
+not perform HTTP fetching themselves, meaning an outer application or
+framework can send <code>Accept: application/jwk-set+json</code> before handing
+the response to a brittle parser.<a href="#section-1.2-3.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-1.2-3.2">
+            <p id="section-1.2-3.2.1">Some frameworks that send <code>Accept: application/jwk-set+json</code> delegate
+parsing to underlying JOSE libraries whose older versions fail on
+unknown key types, or defer exceptions until application code iterates
+over keys and invokes key-material extraction functionality without
+resilient error handling at the individual key level.<a href="#section-1.2-3.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-1.2-3.3">
+            <p id="section-1.2-3.3.1">Many libraries that have added initial PQC support do not yet include
+<code>application/jwk-set+json</code> in the <code>Accept</code> header anyway,
+meaning an existing header yields limited immediate coverage in
+exchange for non-zero outage risk.<a href="#section-1.2-3.3.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-1.2-4">To provide an unambiguous, zero-false-positive signal, this document
+defines a new media type, <code>application/jwks+json</code>, whose representation
+is syntactically identical to a <span>[<a href="#RFC7517" class="cite xref">RFC7517</a>]</span> JWK Set JSON object but
+whose use in content negotiation carries explicit processing semantics:
+a consumer advertising <code>application/jwks+json</code> in <code>Accept</code> positively
+asserts that its entire JWK Set handling pipeline—from JSON parsing
+through native key instantiation and application-level key selection—conforms
+to the fault-tolerant processing and selection rules defined herein.<a href="#section-1.2-4" class="pilcrow">¶</a></p>
+<p id="section-1.2-5">Equipped with this signal, a <code>jwks_uri</code> producer can safely return its complete
+JWK Set (including <code>AKP</code> or other post-quantum, composite signing, or hybrid
+encryption keys) when <code>Accept</code> explicitly includes
+<code>application/jwks+json</code>, while serving a filtered, classical-only JWK
+Set to legacy requests. Capable peers can thus adopt PQC keys
+incrementally on existing <code>jwks_uri</code> endpoints in parallel with broader
+ecosystem library upgrades. This mechanism is strictly focused on safe
+JWK Set delivery and is orthogonal to how peers determine which
+cryptographic algorithms to use in particular protocol interactions.<a href="#section-1.2-5" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="conventions-and-definitions">
+<section id="section-2">
+      <h2 id="name-conventions-and-definitions">
+<a href="#section-2" class="section-number selfRef">2. </a><a href="#name-conventions-and-definitions" class="section-name selfRef">Conventions and Definitions</a>
+      </h2>
+<p id="section-2-1">The key words "<span class="bcp14">MUST</span>", "<span class="bcp14">MUST NOT</span>", "<span class="bcp14">REQUIRED</span>", "<span class="bcp14">SHALL</span>", "<span class="bcp14">SHALL NOT</span>", "<span class="bcp14">SHOULD</span>", "<span class="bcp14">SHOULD NOT</span>", "<span class="bcp14">RECOMMENDED</span>", "<span class="bcp14">NOT RECOMMENDED</span>",
+"<span class="bcp14">MAY</span>", and "<span class="bcp14">OPTIONAL</span>" in this document are to be interpreted as
+described in BCP 14 <span>[<a href="#RFC2119" class="cite xref">RFC2119</a>]</span> <span>[<a href="#RFC8174" class="cite xref">RFC8174</a>]</span> when, and only when, they
+appear in all capitals, as shown here.<a href="#section-2-1" class="pilcrow">¶</a></p>
+<p id="section-2-2">This document uses terms from <span>[<a href="#RFC7515" class="cite xref">RFC7515</a>]</span>, <span>[<a href="#RFC7516" class="cite xref">RFC7516</a>]</span>, <span>[<a href="#RFC7517" class="cite xref">RFC7517</a>]</span>,
+<span>[<a href="#RFC8414" class="cite xref">RFC8414</a>]</span>, <span>[<a href="#OpenID.Core" class="cite xref">OpenID.Core</a>]</span>, and <span>[<a href="#RFC9110" class="cite xref">RFC9110</a>]</span>. <strong>JWK Set Producer</strong>
+("producer") refers to any HTTP endpoint serving a JWK Set (including an
+AS/OP <code>jwks_uri</code> or a client's <code>jwks_uri</code>). <strong>JWK Set Consumer</strong>
+("consumer") refers to any entity fetching and processing that JWK Set
+(including a client, Relying Party, Resource Server, or an AS/OP
+fetching a client's <code>jwks_uri</code>).<a href="#section-2-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="signaling-resilient-processing">
+<section id="section-3">
+      <h2 id="name-signaling-resilient-process">
+<a href="#section-3" class="section-number selfRef">3. </a><a href="#name-signaling-resilient-process" class="section-name selfRef">Signaling Resilient Processing</a>
+      </h2>
+<div id="the-applicationjwksjson-media-type">
+<section id="section-3.1">
+        <h3 id="name-the-application-jwksjson-me">
+<a href="#section-3.1" class="section-number selfRef">3.1. </a><a href="#name-the-application-jwksjson-me" class="section-name selfRef">The <code>application/jwks+json</code> Media Type</a>
+        </h3>
+<p id="section-3.1-1">The <code>application/jwks+json</code> media type identifies a UTF-8 encoded JSON
+document conforming to the JWK Set data structure defined in
+<span><a href="https://rfc-editor.org/rfc/rfc7517#section-5" class="relref">Section 5</a> of [<a href="#RFC7517" class="cite xref">RFC7517</a>]</span>, coupled with the resilient consumer processing
+and key selection semantics specified in <a href="#resilient-processing" class="auto internal xref">Section 4</a> and
+<a href="#keys" class="auto internal xref">Section 5</a>.<a href="#section-3.1-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="consumer-behavior">
+<section id="section-3.2">
+        <h3 id="name-consumer-behavior">
+<a href="#section-3.2" class="section-number selfRef">3.2. </a><a href="#name-consumer-behavior" class="section-name selfRef">Consumer Behavior</a>
+        </h3>
+<p id="section-3.2-1">A consumer whose entire JWK Set processing path (including any
+downstream JOSE library and caller key-iteration logic) conforms to
+<a href="#resilient-processing" class="auto internal xref">Section 4</a> and <a href="#keys" class="auto internal xref">Section 5</a> includes
+<code>application/jwks+json</code> as its preferred media type in the HTTP <code>Accept</code>
+header field <span><a href="https://rfc-editor.org/rfc/rfc9110#section-12.5.1" class="relref">Section 12.5.1</a> of [<a href="#RFC9110" class="cite xref">RFC9110</a>]</span> when fetching any <code>jwks_uri</code>.
+To ensure interoperability with existing servers that only recognize
+<code>application/jwk-set+json</code> or <code>application/json</code>, consumers can also
+include those media types at lower quality values:<a href="#section-3.2-1" class="pilcrow">¶</a></p>
+<div class="lang-http sourcecode" id="section-3.2-2">
+<pre>
+GET /jwks HTTP/1.1
+Host: example.af
+Accept: application/jwks+json, application/jwk-set+json;q=0.9,
+  application/json;q=0.8
+</pre><a href="#section-3.2-2" class="pilcrow">¶</a>
+</div>
+<p id="section-3.2-3">A consumer <span class="bcp14">MUST NOT</span> include <code>application/jwks+json</code> in an <code>Accept</code>
+header field unless its full processing pipeline complies with
+<a href="#resilient-processing" class="auto internal xref">Section 4</a>. In particular, generic HTTP fetching layers
+<span class="bcp14">MUST NOT</span> advertise <code>application/jwks+json</code> on behalf of an unknown or
+unverified JWK Set parser.<a href="#section-3.2-3" class="pilcrow">¶</a></p>
+<p id="section-3.2-4">Consumers <span class="bcp14">MUST</span> accept a valid JWK Set in a successful (<code>200 OK</code>)
+response regardless of whether the <code>Content-Type</code> header field is
+<code>application/jwks+json</code>, <code>application/jwk-set+json</code>, or
+<code>application/json</code> (with or without parameters such as <code>charset</code>,
+which shouldn't be present but sometimes are).<a href="#section-3.2-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="caching">
+<section id="section-3.3">
+        <h3 id="name-producer-filtering-and-cach">
+<a href="#section-3.3" class="section-number selfRef">3.3. </a><a href="#name-producer-filtering-and-cach" class="section-name selfRef">Producer Filtering and Caching Behavior</a>
+        </h3>
+<p id="section-3.3-1">During a cryptographic transition, a producer (whether an AS/OP or a
+client hosting a <code>jwks_uri</code>) <span class="bcp14">MAY</span> inspect the <code>Accept</code> header field to
+selectively include newer key types in its <code>jwks_uri</code> response as such:<a href="#section-3.3-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-3.3-2.1">
+            <p id="section-3.3-2.1.1"><strong>Explicit <code>application/jwks+json</code> present (with <code>q &gt; 0</code>):</strong> The
+producer returns the complete JWK Set, including newer signing and
+encryption key types (e.g., <code>"kty": "AKP"</code>), and <span class="bcp14">SHOULD</span> set the
+response <code>Content-Type</code> header field to <code>application/jwks+json</code>.<a href="#section-3.3-2.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-3.3-2.2">
+            <p id="section-3.3-2.2.1"><strong>Explicit <code>application/jwks+json</code> absent:</strong> When <code>Accept</code> is omitted
+or contains only wildcards (<code>*/*</code>, <code>application/*</code>),
+<code>application/json</code>, or <code>application/jwk-set+json</code> without explicitly
+naming <code>application/jwks+json</code>, the producer <span class="bcp14">MAY</span> omit newer key types
+known to break legacy parsers and return a compatibility-conservative JWK Set
+containing only widely supported classical key types (such as <code>"RSA"</code> and
+<code>"EC"</code>), using <code>Content-Type: application/json</code> or
+<code>Content-Type: application/jwk-set+json</code>. Note that while <code>*/*</code> matches
+any media type in standard HTTP negotiation, a wildcard provides no
+capability signal here; only an explicit <code>application/jwks+json</code> media
+range indicates a resilient consumer.<a href="#section-3.3-2.2.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-3.3-3">Because <code>Accept</code>-based filtering is an interim operational bridge,
+producers with sufficient confidence in their consumer population
+can, at their discretion, return all active keys unconditionally
+regardless of the presence of, or value conveyed in, the <code>Accept</code> header field.<a href="#section-3.3-3" class="pilcrow">¶</a></p>
+<p id="section-3.3-4">Any producer that varies its <code>jwks_uri</code> response based on <code>Accept</code> <span class="bcp14">MUST</span>
+include <code>Vary: Accept</code> in all responses from that endpoint
+<span><a href="https://rfc-editor.org/rfc/rfc9110#section-12.5.5" class="relref">Section 12.5.5</a> of [<a href="#RFC9110" class="cite xref">RFC9110</a>]</span><span><a href="https://rfc-editor.org/rfc/rfc9111#section-4.1" class="relref">Section 4.1</a> of [<a href="#RFC9111" class="cite xref">RFC9111</a>]</span> so that shared
+HTTP caches and content delivery networks (CDNs) do not serve unfiltered
+sets containing <code>AKP</code> keys to brittle legacy consumers or
+classical-only sets to upgraded consumers.<a href="#section-3.3-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="resilient-processing">
+<section id="section-4">
+      <h2 id="name-resilient-jwk-set-processin">
+<a href="#section-4" class="section-number selfRef">4. </a><a href="#name-resilient-jwk-set-processin" class="section-name selfRef">Resilient JWK Set Processing</a>
+      </h2>
+<p id="section-4-1">Consumers <span class="bcp14">MUST</span> evaluate the usability of keys in a JWK Set on an
+individual, per-key basis rather than failing the entire set on an
+unrecognized or unusable entry:<a href="#section-4-1" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-4-2">
+<li id="section-4-2.1">
+          <p id="section-4-2.1.1"><strong>Set-Level Errors:</strong> A consumer <span class="bcp14">MUST</span> treat a response as an invalid
+JWK Set as a whole only if the HTTP response does not indicate
+success, the payload is not valid JSON, the root value is not a JSON
+object, or <code>"keys"</code> is absent or not a JSON array. Unknown top-level
+members <span class="bcp14">MUST</span> be ignored <span><a href="https://rfc-editor.org/rfc/rfc7517#section-5" class="relref">Section 5</a> of [<a href="#RFC7517" class="cite xref">RFC7517</a>]</span>.<a href="#section-4-2.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li id="section-4-2.2">
+          <p id="section-4-2.2.1"><strong>Unrecognized Key Types or Sub-Parameters:</strong> A consumer <span class="bcp14">MUST</span>
+ignore any individual JWK containing an unrecognized or
+unsupported <code>"kty"</code> (e.g., <code>"AKP"</code>), <code>"crv"</code>, <code>"alg"</code> (mandatory and
+key-defining on <code>"AKP"</code> per <span>[<a href="#RFC9964" class="cite xref">RFC9964</a>]</span>), or <code>"use"</code>,
+and continue processing the remaining elements of <code>"keys"</code>.<a href="#section-4-2.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li id="section-4-2.3">
+          <p id="section-4-2.3.1"><strong>Malformed or Invalid Individual Keys:</strong> If an individual JWK lacks
+members required for its key type, has unexpected JSON member types
+or invalid base64url values, or fails cryptographic public-key
+validation, the consumer <span class="bcp14">MUST</span> discard or skip only that JWK while
+keeping all other valid keys in the set available for use.<a href="#section-4-2.3.1" class="pilcrow">¶</a></p>
+</li>
+        <li id="section-4-2.4">
+          <p id="section-4-2.4.1"><strong>End-to-End Fault Isolation:</strong> Libraries and applications that map
+JWKs into strongly typed native key objects (such as Java's
+<code>java.security.PublicKey</code>, WebCrypto's <code>CryptoKey</code>, or OpenSSL's <code>EVP_PKEY</code>) <span class="bcp14">MUST NOT</span> allow conversion failures on an unselected or unsupported key to
+propagate as unhandled exceptions during set parsing or key lookup.
+Implementations <span class="bcp14">MUST</span> either defer native key instantiation until a
+candidate JWK has been matched by metadata or catch and skip per-key
+instantiation errors internally.<a href="#section-4-2.4.1" class="pilcrow">¶</a></p>
+</li>
+      </ol>
+</section>
+</div>
+<div id="keys">
+<section id="section-5">
+      <h2 id="name-key-publication-rotation-an">
+<a href="#section-5" class="section-number selfRef">5. </a><a href="#name-key-publication-rotation-an" class="section-name selfRef">Key Publication, Rotation, and Selection</a>
+      </h2>
+<p id="section-5-1">Smooth algorithm migration for both signing (JWS) and encryption (JWE)
+across server and client <code>jwks_uri</code> endpoints relies on consistent key
+management practices adapted from Section 10 of <span>[<a href="#OpenID.Core" class="cite xref">OpenID.Core</a>]</span> and
+Section 5.4 of <span>[<a href="#FAPI.2.0" class="cite xref">FAPI.2.0</a>]</span>.<a href="#section-5-1" class="pilcrow">¶</a></p>
+<div id="multi-key-publication-and-rollover">
+<section id="section-5.1">
+        <h3 id="name-multi-key-publication-and-r">
+<a href="#section-5.1" class="section-number selfRef">5.1. </a><a href="#name-multi-key-publication-and-r" class="section-name selfRef">Multi-Key Publication and Rollover</a>
+        </h3>
+<p id="section-5.1-1">When publishing a JWK Set at an AS/OP or client <code>jwks_uri</code>:<a href="#section-5.1-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-5.1-2.1">
+            <p id="section-5.1-2.1.1">Every JWK in a multi-key or rotatable set should carry a unique,
+non-reused <code>"kid"</code>, and JWS/JWE headers referencing those keys include <code>"kid"</code>
+header parameter. A base64url-encoded (possibly truncated) SHA-256 thumbprint of
+the JWK per <span>[<a href="#RFC7638" class="cite xref">RFC7638</a>]</span> is a straightforward way to generate unique <code>"kid"</code> values.<a href="#section-5.1-2.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-5.1-2.2">
+            <p id="section-5.1-2.2.1">Every JWK in the set should use the <code>"use"</code> member (<code>"sig"</code> or <code>"enc"</code> as appropriate).<a href="#section-5.1-2.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-5.1-2.3">
+            <p id="section-5.1-2.3.1">Public <code>jwks_uri</code> endpoints never contain private or symmetric key material.<a href="#section-5.1-2.3.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-5.1-3"><strong>Signing Key Rotation (JWS):</strong> Per Section 10.1.1 of <span>[<a href="#OpenID.Core" class="cite xref">OpenID.Core</a>]</span>,
+for signing, such an AS/OP rotating token-signing
+keys or a client rotating <code>private_key_jwt</code> or request-signing keys,
+the signer (1) pre-publishes the new public key at its <code>jwks_uri</code> (gated
+on <code>Accept: application/jwks+json</code> if needed) for at least its advertised
+HTTP cache lifetime, (2) activates signing with the new key while
+keeping the retiring public key in the JWK Set, and (3) removes the
+retired public key only after all artifacts signed with it have expired.<a href="#section-5.1-3" class="pilcrow">¶</a></p>
+<p id="section-5.1-4"><strong>Encryption Key Rotation (JWE):</strong> Per Section 10.2.1 of <span>[<a href="#OpenID.Core" class="cite xref">OpenID.Core</a>]</span>,
+for encryption, such as a client publishing keys for encrypted
+ID Tokens or an AS/OP publishing keys for
+encrypted Request Objects, the recipient (1) generates the new key pair
+and publishes the new public <code>"enc"</code> key at its <code>jwks_uri</code>, (2) removes
+the retiring public key from the JWK Set, while (3) retaining the private key
+internally for a reasonable grace period, coordinated with the cache duration,
+to facilitate a smooth transition between keys by allowing the encrypting party
+some time to naturally obtain the new keys.<a href="#section-5.1-4" class="pilcrow">¶</a></p>
+<p id="section-5.1-5"><strong>Cache Refresh on Unknown <code>"kid"</code>:</strong> Consumers should cache JWK Sets per
+HTTP caching headers <span>[<a href="#RFC9111" class="cite xref">RFC9111</a>]</span> or a reasonable default interval (e.g., an hour)
+if no cache directive headers are present. On encountering an unknown <code>"kid"</code> in
+an inbound JWS (or when refreshing encryption keys), a consumer
+re-fetches the <code>jwks_uri</code> content (sending <code>Accept</code> per <a href="#consumer-behavior" class="auto internal xref">Section 3.2</a>),
+subject to per-URI rate limiting or cooldown intervals to prevent
+forced re-fetch denial-of-service attacks.<a href="#section-5.1-5" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="key-selection-and-duplicate-kid-handling">
+<section id="section-5.2">
+        <h3 id="name-key-selection-and-duplicate">
+<a href="#section-5.2" class="section-number selfRef">5.2. </a><a href="#name-key-selection-and-duplicate" class="section-name selfRef">Key Selection and Duplicate <code>"kid"</code> Handling</a>
+        </h3>
+<ul class="normal">
+<li class="normal" id="section-5.2-1.1">
+            <p id="section-5.2-1.1.1"><strong>Local Policy First:</strong> Before key lookup, a JWS verifier <span class="bcp14">MUST</span> confirm
+that the JWS Protected Header <code>"alg"</code> is permitted by its local
+security policy <span><a href="https://rfc-editor.org/rfc/rfc8725#section-3.1" class="relref">Section 3.1</a> of [<a href="#RFC8725" class="cite xref">RFC8725</a>]</span>; a JWE sender <span class="bcp14">MUST</span> choose
+an encryption algorithm permitted by local policy and peer metadata.
+The presence of a key in <code>jwks_uri</code> does not by itself authorizes an algorithm.<a href="#section-5.2-1.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-5.2-1.2">
+            <p id="section-5.2-1.2.1"><strong>Multi-Attribute Matching:</strong> For JWS verification, a usable JWK
+matches only if: (1) <code>"kid"</code> matches when present in the JWS header;
+(2) <code>"use"</code> (if present) is <code>"sig"</code>; (3) <code>"kty"</code> and <code>"crv"</code> (if present) are compatible with the
+JWS <code>"alg"</code>; and (4) JWK <code>"alg"</code> (if present) equals the JWS <code>"alg"</code>.
+For JWE encryption, the sender selects a usable JWK from the
+recipient's <code>jwks_uri</code> whose <code>"use"</code> (if present) is <code>"enc"</code> and whose <code>"kty"</code>,
+<code>"crv"</code> (if present), and <code>"alg"</code> (if present) are compatible with the chosen JWE <code>"alg"</code>.<a href="#section-5.2-1.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-5.2-1.3">
+            <p id="section-5.2-1.3.1"><strong>Duplicate <code>"kid"</code> Resilience:</strong> Following
+Section 5.4.3 of <span>[<a href="#FAPI.2.0" class="cite xref">FAPI.2.0</a>]</span>, consumers <span class="bcp14">MUST NOT</span> reject a JWK Set
+containing duplicate <code>"kid"</code> values and <span class="bcp14">MUST NOT</span> fail simply because
+the first <code>"kid"</code> match has an incompatible <code>"kty"</code>, <code>"crv"</code>, <code>"alg"</code>,
+or <code>"use"</code>. Consumers <span class="bcp14">MUST</span> filter all matching <code>"kid"</code> entries by the
+compatibility criteria above. For JWS verification, remaining
+candidates (up to a reasonable bound) can be tried until one verifies.<a href="#section-5.2-1.3.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+</section>
+</div>
+</section>
+</div>
+<div id="security">
+<section id="section-6">
+      <h2 id="name-security-considerations">
+<a href="#section-6" class="section-number selfRef">6. </a><a href="#name-security-considerations" class="section-name selfRef">Security Considerations</a>
+      </h2>
+<ul class="normal">
+<li class="normal" id="section-6-1.1">
+          <p id="section-6-1.1.1"><strong>Mixed Classical and PQC Key Sets:</strong> Publishing classical and PQC
+signing or encryption keys in the same JWK Set does not introduce
+downgrade vulnerabilities when verifiers and JWE senders enforce local
+algorithm policy <span>[<a href="#RFC8725" class="cite xref">RFC8725</a>]</span>. A peer requiring PQC rejects classical
+<code>"alg"</code> values outright regardless of what other keys appear in <code>jwks_uri</code>.<a href="#section-6-1.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-6-1.2">
+          <p id="section-6-1.2.1"><strong>Non-Security Nature of <code>Accept</code>:</strong> Content negotiation via
+<code>application/jwks+json</code> is an operational availability hint transported
+over TLS to a <code>jwks_uri</code> <span>[<a href="#RFC8414" class="cite xref">RFC8414</a>]</span><span>[<a href="#OpenID.Discovery" class="cite xref">OpenID.Discovery</a>]</span>, not a security boundary or
+cryptographic negotiation mechanism.<a href="#section-6-1.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-6-1.3">
+          <p id="section-6-1.3.1"><strong>Grease Testing:</strong> Producers <span class="bcp14">MAY</span> optionally include synthetic JWK entry
+with an unknown/unregistered <code>"kty"</code> or <code>"alg"</code> value (somewhat analogous to TLS
+GREASE <span>[<a href="#RFC8701" class="cite xref">RFC8701</a>]</span>) in <code>application/jwks+json</code> responses to continuously verify that
+consumers advertising <code>application/jwks+json</code> genuinely ignore unfamiliar key types.<a href="#section-6-1.3.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-6-1.4">
+          <p id="section-6-1.4.1"><strong>Cache Isolation and DoS Controls:</strong> Producers filtering on <code>Accept</code>
+            <span class="bcp14">MUST</span> emit <code>Vary: Accept</code> (<a href="#caching" class="auto internal xref">Section 3.3</a>) to prevent cross-population
+cache poisoning. Consumers <span class="bcp14">MUST</span> rate-limit cache-miss re-fetches and
+bound candidate key verification attempts and JWK Set payload sizes,
+noting that PQC keys can be substantially larger than classical ones.<a href="#section-6-1.4.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+</section>
+</div>
+<div id="iana">
+<section id="section-7">
+      <h2 id="name-iana-considerations">
+<a href="#section-7" class="section-number selfRef">7. </a><a href="#name-iana-considerations" class="section-name selfRef">IANA Considerations</a>
+      </h2>
+<div id="media-type-registration">
+<section id="section-7.1">
+        <h3 id="name-media-type-registration">
+<a href="#section-7.1" class="section-number selfRef">7.1. </a><a href="#name-media-type-registration" class="section-name selfRef">Media Type Registration</a>
+        </h3>
+<p id="section-7.1-1">IANA is requested to register the <code>application/jwks+json</code> media type in
+the "Media Types" registry <span>[<a href="#IANA.MediaTypes" class="cite xref">IANA.MediaTypes</a>]</span> per <span>[<a href="#RFC6838" class="cite xref">RFC6838</a>]</span> as follows:<a href="#section-7.1-1" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-7.1-2">
+          <dt id="section-7.1-2.1">Type name:</dt>
+          <dd style="margin-left: 1.5em" id="section-7.1-2.2">
+            <p id="section-7.1-2.2.1">application<a href="#section-7.1-2.2.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-7.1-2.3">Subtype name:</dt>
+          <dd style="margin-left: 1.5em" id="section-7.1-2.4">
+            <p id="section-7.1-2.4.1">jwks+json<a href="#section-7.1-2.4.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-7.1-2.5">Required parameters:</dt>
+          <dd style="margin-left: 1.5em" id="section-7.1-2.6">
+            <p id="section-7.1-2.6.1">n/a<a href="#section-7.1-2.6.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-7.1-2.7">Optional parameters:</dt>
+          <dd style="margin-left: 1.5em" id="section-7.1-2.8">
+            <p id="section-7.1-2.8.1">n/a<a href="#section-7.1-2.8.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-7.1-2.9">Encoding considerations:</dt>
+          <dd style="margin-left: 1.5em" id="section-7.1-2.10">
+            <p id="section-7.1-2.10.1">binary (<code>application/jwks+json</code> values are UTF-8 encoded JSON text,
+matching the encoding considerations of <code>application/json</code> in
+<span>[<a href="#RFC8259" class="cite xref">RFC8259</a>]</span>)<a href="#section-7.1-2.10.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-7.1-2.11">Security considerations:</dt>
+          <dd style="margin-left: 1.5em" id="section-7.1-2.12">
+            <p id="section-7.1-2.12.1">See the Security Considerations section of RFC XX_this_XX and Section 9 of
+<span>[<a href="#RFC7517" class="cite xref">RFC7517</a>]</span>.<a href="#section-7.1-2.12.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-7.1-2.13">Interoperability considerations:</dt>
+          <dd style="margin-left: 1.5em" id="section-7.1-2.14">
+            <p id="section-7.1-2.14.1">Represents a JSON Web Key Set <span>[<a href="#RFC7517" class="cite xref">RFC7517</a>]</span> whose consumers and
+producers adhere to the resilient per-key processing and selection
+rules of RFC XX_this_XX.<a href="#section-7.1-2.14.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-7.1-2.15">Published specification:</dt>
+          <dd style="margin-left: 1.5em" id="section-7.1-2.16">
+            <p id="section-7.1-2.16.1">RFC XX_this_XX<a href="#section-7.1-2.16.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-7.1-2.17">Applications that use this media type:</dt>
+          <dd style="margin-left: 1.5em" id="section-7.1-2.18">
+            <p id="section-7.1-2.18.1">OAuth 2.0 and 2.1, OpenID Connect, SD-JWT VC, and other applications using JSON Object
+Signing and Encryption (JOSE) that retrieve or publish JSON Web Key
+Sets over HTTP.<a href="#section-7.1-2.18.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-7.1-2.19">Fragment identifier considerations:</dt>
+          <dd style="margin-left: 1.5em" id="section-7.1-2.20">
+            <p id="section-7.1-2.20.1">Same as <code>application/json</code> <span>[<a href="#RFC8259" class="cite xref">RFC8259</a>]</span>.<a href="#section-7.1-2.20.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-7.1-2.21">Additional information:</dt>
+          <dd style="margin-left: 1.5em" id="section-7.1-2.22">
+            <p id="section-7.1-2.22.1">Magic number(s): n/a<a href="#section-7.1-2.22.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-7.1-2.23"></dt>
+          <dd style="margin-left: 1.5em" id="section-7.1-2.24">
+            <p id="section-7.1-2.24.1">File extension(s): jwks, json<a href="#section-7.1-2.24.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-7.1-2.25"></dt>
+          <dd style="margin-left: 1.5em" id="section-7.1-2.26">
+            <p id="section-7.1-2.26.1">Macintosh file type code(s): TEXT<a href="#section-7.1-2.26.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-7.1-2.27">Person &amp; email address to contact for further information:</dt>
+          <dd style="margin-left: 1.5em" id="section-7.1-2.28">
+            <p id="section-7.1-2.28.1">TBD jose@ietf.org or oauth@ietf.org or iesg@ietf.org<a href="#section-7.1-2.28.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-7.1-2.29">Intended usage:</dt>
+          <dd style="margin-left: 1.5em" id="section-7.1-2.30">
+            <p id="section-7.1-2.30.1">COMMON<a href="#section-7.1-2.30.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-7.1-2.31">Restrictions on usage:</dt>
+          <dd style="margin-left: 1.5em" id="section-7.1-2.32">
+            <p id="section-7.1-2.32.1">none<a href="#section-7.1-2.32.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-7.1-2.33">Author:</dt>
+          <dd style="margin-left: 1.5em" id="section-7.1-2.34">
+            <p id="section-7.1-2.34.1">See the Authors' Addresses section of RFC XX_this_XX.<a href="#section-7.1-2.34.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-7.1-2.35">Change controller:</dt>
+          <dd style="margin-left: 1.5em" id="section-7.1-2.36">
+            <p id="section-7.1-2.36.1">IETF<a href="#section-7.1-2.36.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+</dl>
+</section>
+</div>
+</section>
+</div>
+<div id="sec-combined-references">
+<section id="section-8">
+      <h2 id="name-references">
+<a href="#section-8" class="section-number selfRef">8. </a><a href="#name-references" class="section-name selfRef">References</a>
+      </h2>
+<div id="sec-normative-references">
+<section id="section-8.1">
+        <h3 id="name-normative-references">
+<a href="#section-8.1" class="section-number selfRef">8.1. </a><a href="#name-normative-references" class="section-name selfRef">Normative References</a>
+        </h3>
+<dl class="references">
+<dt id="RFC2119">[RFC2119]</dt>
+        <dd>
+<span class="refAuthor">Bradner, S.</span>, <span class="refTitle">"Key words for use in RFCs to Indicate Requirement Levels"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 2119</span>, <span class="seriesInfo">DOI 10.17487/RFC2119</span>, <time datetime="1997-03" class="refDate">March 1997</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc2119">https://www.rfc-editor.org/rfc/rfc2119</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC6838">[RFC6838]</dt>
+        <dd>
+<span class="refAuthor">Freed, N.</span>, <span class="refAuthor">Klensin, J.</span>, and <span class="refAuthor">T. Hansen</span>, <span class="refTitle">"Media Type Specifications and Registration Procedures"</span>, <span class="seriesInfo">BCP 13</span>, <span class="seriesInfo">RFC 6838</span>, <span class="seriesInfo">DOI 10.17487/RFC6838</span>, <time datetime="2013-01" class="refDate">January 2013</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc6838">https://www.rfc-editor.org/rfc/rfc6838</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7515">[RFC7515]</dt>
+        <dd>
+<span class="refAuthor">Jones, M.</span>, <span class="refAuthor">Bradley, J.</span>, and <span class="refAuthor">N. Sakimura</span>, <span class="refTitle">"JSON Web Signature (JWS)"</span>, <span class="seriesInfo">RFC 7515</span>, <span class="seriesInfo">DOI 10.17487/RFC7515</span>, <time datetime="2015-05" class="refDate">May 2015</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc7515">https://www.rfc-editor.org/rfc/rfc7515</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7516">[RFC7516]</dt>
+        <dd>
+<span class="refAuthor">Jones, M.</span> and <span class="refAuthor">J. Hildebrand</span>, <span class="refTitle">"JSON Web Encryption (JWE)"</span>, <span class="seriesInfo">RFC 7516</span>, <span class="seriesInfo">DOI 10.17487/RFC7516</span>, <time datetime="2015-05" class="refDate">May 2015</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc7516">https://www.rfc-editor.org/rfc/rfc7516</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7517">[RFC7517]</dt>
+        <dd>
+<span class="refAuthor">Jones, M.</span>, <span class="refTitle">"JSON Web Key (JWK)"</span>, <span class="seriesInfo">RFC 7517</span>, <span class="seriesInfo">DOI 10.17487/RFC7517</span>, <time datetime="2015-05" class="refDate">May 2015</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc7517">https://www.rfc-editor.org/rfc/rfc7517</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7518">[RFC7518]</dt>
+        <dd>
+<span class="refAuthor">Jones, M.</span>, <span class="refTitle">"JSON Web Algorithms (JWA)"</span>, <span class="seriesInfo">RFC 7518</span>, <span class="seriesInfo">DOI 10.17487/RFC7518</span>, <time datetime="2015-05" class="refDate">May 2015</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc7518">https://www.rfc-editor.org/rfc/rfc7518</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8174">[RFC8174]</dt>
+        <dd>
+<span class="refAuthor">Leiba, B.</span>, <span class="refTitle">"Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 8174</span>, <span class="seriesInfo">DOI 10.17487/RFC8174</span>, <time datetime="2017-05" class="refDate">May 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8174">https://www.rfc-editor.org/rfc/rfc8174</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8259">[RFC8259]</dt>
+        <dd>
+<span class="refAuthor">Bray, T., Ed.</span>, <span class="refTitle">"The JavaScript Object Notation (JSON) Data Interchange Format"</span>, <span class="seriesInfo">STD 90</span>, <span class="seriesInfo">RFC 8259</span>, <span class="seriesInfo">DOI 10.17487/RFC8259</span>, <time datetime="2017-12" class="refDate">December 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8259">https://www.rfc-editor.org/rfc/rfc8259</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8414">[RFC8414]</dt>
+        <dd>
+<span class="refAuthor">Jones, M.</span>, <span class="refAuthor">Sakimura, N.</span>, and <span class="refAuthor">J. Bradley</span>, <span class="refTitle">"OAuth 2.0 Authorization Server Metadata"</span>, <span class="seriesInfo">RFC 8414</span>, <span class="seriesInfo">DOI 10.17487/RFC8414</span>, <time datetime="2018-06" class="refDate">June 2018</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8414">https://www.rfc-editor.org/rfc/rfc8414</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9110">[RFC9110]</dt>
+        <dd>
+<span class="refAuthor">Fielding, R., Ed.</span>, <span class="refAuthor">Nottingham, M., Ed.</span>, and <span class="refAuthor">J. Reschke, Ed.</span>, <span class="refTitle">"HTTP Semantics"</span>, <span class="seriesInfo">STD 97</span>, <span class="seriesInfo">RFC 9110</span>, <span class="seriesInfo">DOI 10.17487/RFC9110</span>, <time datetime="2022-06" class="refDate">June 2022</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9110">https://www.rfc-editor.org/rfc/rfc9110</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9111">[RFC9111]</dt>
+      <dd>
+<span class="refAuthor">Fielding, R., Ed.</span>, <span class="refAuthor">Nottingham, M., Ed.</span>, and <span class="refAuthor">J. Reschke, Ed.</span>, <span class="refTitle">"HTTP Caching"</span>, <span class="seriesInfo">STD 98</span>, <span class="seriesInfo">RFC 9111</span>, <span class="seriesInfo">DOI 10.17487/RFC9111</span>, <time datetime="2022-06" class="refDate">June 2022</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9111">https://www.rfc-editor.org/rfc/rfc9111</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+</dl>
+</section>
+</div>
+<div id="sec-informative-references">
+<section id="section-8.2">
+        <h3 id="name-informative-references">
+<a href="#section-8.2" class="section-number selfRef">8.2. </a><a href="#name-informative-references" class="section-name selfRef">Informative References</a>
+        </h3>
+<dl class="references">
+<dt id="FAPI.2.0">[FAPI.2.0]</dt>
+        <dd>
+<span class="refAuthor">Fett, D.</span>, <span class="refAuthor">Tonge, D.</span>, and <span class="refAuthor">J. Heenan</span>, <span class="refTitle">"FAPI 2.0 Security Profile"</span>, <time datetime="2025-02-22" class="refDate">22 February 2025</time>, <span>&lt;<a href="https://openid.net/specs/fapi-security-profile-2_0-final.html">https://openid.net/specs/fapi-security-profile-2_0-final.html</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="IANA.MediaTypes">[IANA.MediaTypes]</dt>
+        <dd>
+<span class="refTitle">"Media Types"</span>, <span>n.d.</span>, <span>&lt;<a href="https://www.iana.org/assignments/media-types/media-types.xhtml">https://www.iana.org/assignments/media-types/media-types.xhtml</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="OpenID.Core">[OpenID.Core]</dt>
+        <dd>
+<span class="refAuthor">Sakimura, N.</span>, <span class="refAuthor">Bradley, J.</span>, <span class="refAuthor">Jones, M.</span>, <span class="refAuthor">de Medeiros, B.</span>, and <span class="refAuthor">C. Mortimore</span>, <span class="refTitle">"OpenID Connect Core 1.0 incorporating errata set 2"</span>, <time datetime="2023-12-15" class="refDate">15 December 2023</time>, <span>&lt;<a href="https://openid.net/specs/openid-connect-core-1_0.html">https://openid.net/specs/openid-connect-core-1_0.html</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="OpenID.Discovery">[OpenID.Discovery]</dt>
+        <dd>
+<span class="refAuthor">Sakimura, N.</span>, <span class="refAuthor">Bradley, J.</span>, <span class="refAuthor">Jones, M.</span>, and <span class="refAuthor">E. Jay</span>, <span class="refTitle">"OpenID Connect Discovery 1.0 incorporating errata set 2"</span>, <time datetime="2023-12-15" class="refDate">15 December 2023</time>, <span>&lt;<a href="https://openid.net/specs/openid-connect-discovery-1_0.html">https://openid.net/specs/openid-connect-discovery-1_0.html</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7638">[RFC7638]</dt>
+        <dd>
+<span class="refAuthor">Jones, M.</span> and <span class="refAuthor">N. Sakimura</span>, <span class="refTitle">"JSON Web Key (JWK) Thumbprint"</span>, <span class="seriesInfo">RFC 7638</span>, <span class="seriesInfo">DOI 10.17487/RFC7638</span>, <time datetime="2015-09" class="refDate">September 2015</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc7638">https://www.rfc-editor.org/rfc/rfc7638</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8701">[RFC8701]</dt>
+        <dd>
+<span class="refAuthor">Benjamin, D.</span>, <span class="refTitle">"Applying Generate Random Extensions And Sustain Extensibility (GREASE) to TLS Extensibility"</span>, <span class="seriesInfo">RFC 8701</span>, <span class="seriesInfo">DOI 10.17487/RFC8701</span>, <time datetime="2020-01" class="refDate">January 2020</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8701">https://www.rfc-editor.org/rfc/rfc8701</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8725">[RFC8725]</dt>
+        <dd>
+<span class="refAuthor">Sheffer, Y.</span>, <span class="refAuthor">Hardt, D.</span>, and <span class="refAuthor">M. Jones</span>, <span class="refTitle">"JSON Web Token Best Current Practices"</span>, <span class="seriesInfo">BCP 225</span>, <span class="seriesInfo">RFC 8725</span>, <span class="seriesInfo">DOI 10.17487/RFC8725</span>, <time datetime="2020-02" class="refDate">February 2020</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8725">https://www.rfc-editor.org/rfc/rfc8725</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9964">[RFC9964]</dt>
+      <dd>
+<span class="refAuthor">Prorock, M.</span> and <span class="refAuthor">O. Steele</span>, <span class="refTitle">"ML-DSA for JSON Object Signing and Encryption (JOSE) and CBOR Object Signing and Encryption (COSE)"</span>, <span class="seriesInfo">RFC 9964</span>, <span class="seriesInfo">DOI 10.17487/RFC9964</span>, <time datetime="2026-05" class="refDate">May 2026</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9964">https://www.rfc-editor.org/rfc/rfc9964</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+</dl>
+</section>
+</div>
+</section>
+</div>
+<div id="acknowledgments">
+<section id="appendix-A">
+      <h2 id="name-acknowledgments">
+<a href="#name-acknowledgments" class="section-name selfRef">Acknowledgments</a>
+      </h2>
+<p id="appendix-A-1">This document builds on discussions, library testing, conformance work,
+and analysis across the IETF JOSE and OAuth Working Groups and the
+OpenID Foundation regarding post-quantum transition readiness and JWT and JWK
+Set interoperability. The authors would like to thank
+Akila Amarasinghe,
+Sahil Arora,
+Dirk Balfanz,
+John Bradley,
+Ralph Bragg,
+Deb Cooley,
+Joe DeCock,
+Andrii Deinega,
+Breno de Medeiros,
+Pam Dingle,
+James Elliott,
+Dick Hardt,
+Joseph Heenan,
+Ethan Heilman,
+Gail Hodges,
+Michael B. Jones,
+Egor Khaklin,
+Jamshid Khosravian,
+Frederik Krogsdal Jacobsen,
+Jean-François ("Jeff") Lombardo,
+Neil Madden,
+Dan Moore,
+Christopher Patton,
+Karthik Rampalli,
+Yaroslav Rosomakho,
+Nat Sakimura,
+Phil Schmieder,
+Laxmikant Sharma,
+Hirsch Singhal,
+Orie Steele,
+Tejaswi Suresh,
+Scott "not Tomlinson" Tomilson,
+Nick Watson,
+Bas Westerbaan,
+Brent Zundel,
+and likely others
+for their related work, insights, inspiration, provocation, and feedback.<a href="#appendix-A-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="document-history">
+<section id="appendix-B">
+      <h2 id="name-document-history">
+<a href="#name-document-history" class="section-name selfRef">Document History</a>
+      </h2>
+<p id="appendix-B-1">-00 (of draft-campbell-accept-jwks)<a href="#appendix-B-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="appendix-B-2.1">
+          <p id="appendix-B-2.1.1">Initial draft, including <code>application/jwks+json</code> media type definition with
+resilient JWK Set processing rules and signaling via HTTP <code>Accept</code> request header.<a href="#appendix-B-2.1.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+</section>
+</div>
+<div id="authors-addresses">
+<section id="appendix-C">
+      <h2 id="name-authors-addresses">
+<a href="#name-authors-addresses" class="section-name selfRef">Authors' Addresses</a>
+      </h2>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Brian Campbell</span></div>
+<div dir="auto" class="left"><span class="org">Ping Identity</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:bcampbell@pingidentity.com" class="email">bcampbell@pingidentity.com</a>
+</div>
+</address>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Filip Skokan</span></div>
+<div dir="auto" class="left"><span class="org">Okta</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:panva.ip@gmail.com" class="email">panva.ip@gmail.com</a>
+</div>
+</address>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Andy Barlow</span></div>
+<div dir="auto" class="left"><span class="org">Auth0</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:andy.barlow@okta.com" class="email">andy.barlow@okta.com</a>
+</div>
+</address>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Aaron Parecki</span></div>
+<div dir="auto" class="left"><span class="org">Okta</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:aaron@parecki.com" class="email">aaron@parecki.com</a>
+</div>
+</address>
+</section>
+</div>
+<script>const toc = document.getElementById("toc");
+toc.querySelector("h2").addEventListener("click", e => {
+  toc.classList.toggle("active");
+});
+toc.querySelector("nav").addEventListener("click", e => {
+  toc.classList.remove("active");
+});
+</script>
+</body>
+</html>
